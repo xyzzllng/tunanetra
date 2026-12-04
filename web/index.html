@@ -130,31 +130,39 @@
       </div>
       <div class="hardware-grid">
         <article class="hardware-card">
-          <div class="hardware-photo"><img src="https://upload.wikimedia.org/wikipedia/commons/c/c2/ESP32_Dev_Board.jpg" alt="Foto board pengembangan ESP32" loading="lazy"><span class="component-index">01</span></div>
-          <div class="hardware-copy"><span class="component-type">KONTROL UTAMA</span><h3>ESP32 Main</h3><p>Mengelola tiga tombol fisik dan membaca HC-SR04. Mengirim perintah tombol melalui WebSocket ke backend.</p><a class="photo-credit" href="https://commons.wikimedia.org/wiki/File:ESP32_Dev_Board.jpg" target="_blank" rel="noreferrer">Foto: Wikimedia Commons ↗</a></div>
+          <div class="hardware-photo"><img src="assets/PCB pic.jpg" alt="Foto board pengembangan ESP32" loading="lazy"><span class="component-index">01</span></div>
+          <div class="hardware-copy"><span class="component-type">KONTROL UTAMA</span><h3>PCB</h3><p>Mengelola tiga tombol fisik dan membaca HC-SR04. Mengirim perintah tombol melalui WebSocket ke backend.</p></div>
         </article>
         <article class="hardware-card">
-          <div class="hardware-photo"><img src="https://upload.wikimedia.org/wikipedia/commons/a/a7/ESP32-CAM.jpg" alt="Foto modul kamera ESP32-CAM" loading="lazy"><span class="component-index">02</span></div>
-          <div class="hardware-copy"><span class="component-type">CAPTURE GAMBAR</span><h3>ESP32-CAM</h3><p>Modul OV2640 mengambil JPEG saat dibutuhkan. Backend menarik gambar melalui HTTP; modul ini bukan tempat inferensi AI.</p><a class="photo-credit" href="https://commons.wikimedia.org/wiki/File:ESP32-CAM.jpg" target="_blank" rel="noreferrer">Foto: Wikimedia Commons ↗</a></div>
+          <div class="hardware-photo"><img src="assets/esp32%20cam.jpg" alt="Foto modul ESP32-CAM" loading="lazy"><span class="component-index">02</span></div>
+          <div class="hardware-copy"><span class="component-type">CAPTURE GAMBAR</span><h3>ESP32-CAM</h3><p>Modul OV2640 mengambil JPEG saat dibutuhkan. Backend menarik gambar melalui HTTP; modul ini bukan tempat inferensi AI.</p></div>
         </article>
         <article class="hardware-card">
-          <div class="hardware-photo"><img src="https://upload.wikimedia.org/wikipedia/commons/2/20/HC_SR04_Ultrasonic_sensor_1480322_3_4_HDR_Enhancer.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original" alt="Foto sensor ultrasonik HC-SR04" loading="lazy"><span class="component-index">03</span></div>
-          <div class="hardware-copy"><span class="component-type">DETEKSI JARAK</span><h3>Ultrasonic Sensor</h3><p>Sensor HC-SR04 mengukur jarak di depan alat. Peringatan dekat diproses lokal oleh firmware; pembacaan yang dikirim ke backend bersifat terbatas.</p><a class="photo-credit" href="https://commons.wikimedia.org/wiki/File:HC_SR04_Ultrasonic_sensor_1480322_3_4_HDR_Enhancer.jpg" target="_blank" rel="noreferrer">Foto: Wikimedia Commons ↗</a></div>
+          <div class="hardware-photo"><img src="assets/sensor%20ultrasonik.png" alt="Foto sensor ultrasonik HC-SR04" loading="lazy"><span class="component-index">03</span></div>
+          <div class="hardware-copy"><span class="component-type">DETEKSI JARAK</span><h3>Ultrasonic Sensor</h3><p>Sensor HC-SR04 mengukur jarak di depan alat. Peringatan dekat diproses lokal oleh firmware; pembacaan yang dikirim ke backend bersifat terbatas.</p></div>
         </article>
         <article class="hardware-card">
-          <div class="hardware-photo"><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Push_Button-top.jpg/960px-Push_Button-top.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail" alt="Foto tombol tekan elektronik" loading="lazy"><span class="component-index">04</span></div>
-          <div class="hardware-copy"><span class="component-type">INPUT PENGGUNA</span><h3>Push Button</h3><p>Tiga tombol pada ESP32 Main memilih deteksi objek, ekspresi, atau rambu. Debounce dilakukan oleh firmware.</p><a class="photo-credit" href="https://commons.wikimedia.org/wiki/File:SparkFun_push-button-33mm---pink_16094491018_o.jpg" target="_blank" rel="noreferrer">Foto: Wikimedia Commons ↗</a></div>
+          <div class="hardware-photo"><img src="assets/push%20button.jpeg" alt="Foto push button" loading="lazy"><span class="component-index">04</span></div>
+          <div class="hardware-copy"><span class="component-type">INPUT PENGGUNA</span><h3>Push Button</h3><p>Tombol pada rangkaian alat di tekan, lalu sistem akan mulai memindai.</p></div>
         </article>
         <article class="hardware-card">
-          <div class="hardware-photo"><img src="https://upload.wikimedia.org/wikipedia/commons/6/60/Electronic_component_piezo.jpg" alt="Foto komponen piezoelektrik untuk bunyi" loading="lazy"><span class="component-index">05</span></div>
-          <div class="hardware-copy"><span class="component-type">OUTPUT AUDIO</span><h3>Buzzer &amp; Speaker</h3><p>Buzzer memberi bunyi peringatan dan konfirmasi. Hasil AI dikirim sebagai audio ke speaker I2S melalui ESP32 Main.</p><a class="photo-credit" href="https://commons.wikimedia.org/wiki/File:Electronic_component_piezo.jpg" target="_blank" rel="noreferrer">Foto: Wikimedia Commons ↗</a></div>
+          <div class="hardware-photo"><img src="assets/buzzer.jpg" alt="Foto modul buzzer" loading="lazy"><span class="component-index">05</span></div>
+          <div class="hardware-copy"><span class="component-type">OUTPUT AUDIO</span><h3>Buzzer</h3><p>Buzzer memberi bunyi peringatan dan konfirmasi. Hasil AI dikirim sebagai audio ke pengguna melalui bluetooth.</p></div>
         </article>
-        <article class="hardware-card">
-          <div class="hardware-photo"><img src="https://upload.wikimedia.org/wikipedia/commons/6/60/Electronic_component_piezo.jpg" alt="Foto komponen piezoelektrik untuk bunyi" loading="lazy"><span class="component-index">05</span></div>
-          <div class="hardware-copy"><span class="component-type">OUTPUT AUDIO</span><h3>Buzzer &amp; Speaker</h3><p>Buzzer memberi bunyi peringatan dan konfirmasi. Hasil AI dikirim sebagai audio ke speaker I2S melalui ESP32 Main.</p><a class="photo-credit" href="https://commons.wikimedia.org/wiki/File:Electronic_component_piezo.jpg" target="_blank" rel="noreferrer">Foto: Wikimedia Commons ↗</a></div>
+         <article class="hardware-card">
+          <div class="hardware-photo"><img src="assets/led.jpg" alt="Foto modul led" loading="lazy"><span class="component-index">06</span></div>
+          <div class="hardware-copy"><span class="component-type">OUTPUT VISUAL</span><h3>LED</h3><p>LED memberikan indikasi visual untuk status sistem, apabila LED menyala menandakan sistem sedang beroperasi.</p></div>
+        </article>
+         <article class="hardware-card">
+          <div class="hardware-photo"><img src="assets/switch button.jpg" alt="Foto modul buzzer" loading="lazy"><span class="component-index">07</span></div>
+          <div class="hardware-copy"><span class="component-type">OUTPUT AUDIO</span><h3>Switch Button</h3><p>Switch button digunakan untuk mengaktifkan atau menonaktifkan fitur tertentu. Hasil AI dikirim sebagai sinyal digital ke ESP32 Main.</p></div>
+        </article>
+         <article class="hardware-card">
+          <div class="hardware-photo"><img src="assets/baterai lithium.jpg" alt="Foto modul buzzer" loading="lazy"><span class="component-index">08</span></div>
+          <div class="hardware-copy"><span class="component-type">SUMBER DAYA</span><h3>Baterai Lithium</h3><p>Baterai Lithium menyuplai daya untuk seluruh sistem. Hasil AI dikirim sebagai audio ke speaker I2S melalui ESP32 Main.</p></div>
         </article>
       </div>
-      <p class="image-note">Foto komponen dari Wikimedia Commons; ilustrasi referensi, bukan dokumentasi unit rakitan proyek.</p>
+      <p class="image-note">Foto ESP32 Main dari Wikimedia Commons; foto komponen lainnya dari aset proyek. Semuanya ilustrasi referensi, bukan dokumentasi unit rakitan proyek.</p>
     </section>
     </div>
 
