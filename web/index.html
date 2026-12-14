@@ -42,8 +42,8 @@
     <section class="hero-section page-shell" aria-labelledby="heroTitle">
       <div class="hero-copy" id="intro">
         <div class="eyebrow"><span class="eyebrow-pulse"></span> TECHNOLOGY WITH PURPOSE</div>
-        <h2 id="heroTitle">Melihat dunia<br>melalui <span>teknologi.</span></h2>
-        <p class="hero-subtitle">Smart Assistance System for the Visually Impaired.</p>
+        <h2 id="heroTitle">Melihat dunia<br>melalui <span>teknologi</span></h2>
+        <p class="hero-subtitle">Smart Assistance System for the Visually Impaired</p>
         <p class="hero-description">Spider Sense adalah prototipe sistem asistif yang menggabungkan sensor ultrasonik, kamera, dan kecerdasan buatan untuk membantu pengguna tunanetra memperoleh informasi tentang lingkungan sekitar melalui suara.</p>
         <div class="hero-actions">
           <a class="button button-primary" href="#simulation">Lihat Demonstrasi <span aria-hidden="true">↘</span></a>
@@ -123,10 +123,10 @@
       <div class="section-heading">
         <div>
           <div class="section-kicker"><span class="kicker-line"></span> THE HARDWARE</div>
-          <h2 id="hardwareTitle">Komponen <span>utama.</span></h2>
+          <h2 id="hardwareTitle">Komponen <span>utama</span></h2>
           <p class="section-subtitle">Perangkat nyata yang tercantum pada dokumentasi dan firmware proyek.</p>
         </div>
-        <span class="section-index">01 — 05</span>
+        <span class="section-index">01 — 08</span>
       </div>
       <div class="hardware-grid">
         <article class="hardware-card">
@@ -162,7 +162,7 @@
           <div class="hardware-copy"><span class="component-type">SUMBER DAYA</span><h3>Baterai Lithium</h3><p>Baterai Lithium menyuplai daya untuk seluruh sistem. Hasil AI dikirim sebagai audio ke speaker I2S melalui ESP32 Main.</p></div>
         </article>
       </div>
-      <p class="image-note">Foto ESP32 Main dari Wikimedia Commons; foto komponen lainnya dari aset proyek. Semuanya ilustrasi referensi, bukan dokumentasi unit rakitan proyek.</p>
+      <p class="image-note">Foto komponen dari internet; ilustrasi referensi, bukan dokumentasi unit rakitan proyek.</p>
     </section>
     </div>
 
@@ -172,7 +172,7 @@
         <div class="section-heading">
           <div>
             <div class="section-kicker"><span class="kicker-line"></span> HOW IT WORKS</div>
-            <h2 id="processTitle">Dari tombol ke <span>informasi.</span></h2>
+            <h2 id="processTitle">Dari tombol ke <span>informasi</span></h2>
             <p class="section-subtitle">Alur ini mengikuti pembagian tugas pada firmware dan backend saat ini.</p>
           </div>
           <span class="section-index">7 LANGKAH</span>
@@ -181,7 +181,7 @@
           <li class="process-step"><span class="step-number">01</span><span class="step-icon" aria-hidden="true">⏻</span><h3>Sistem dinyalakan</h3><p>ESP32 dan ESP32-CAM memperoleh daya lalu mencoba bergabung ke jaringan Wi-Fi.</p></li>
           <li class="process-step"><span class="step-number">02</span><span class="step-icon" aria-hidden="true">⌁</span><h3>ESP32 inisialisasi</h3><p>Firmware menyiapkan tombol, HC-SR04, buzzer, speaker I2S, dan koneksi WebSocket.</p></li>
           <li class="process-step"><span class="step-number">03</span><span class="step-icon" aria-hidden="true">◎</span><h3>Sensor mengukur jarak</h3><p>HC-SR04 membaca jarak. Peringatan halangan dekat berbunyi lokal; sampel jaringan dikirim pada kondisi firmware tertentu.</p></li>
-          <li class="process-step"><span class="step-number">04</span><span class="step-icon" aria-hidden="true">◉</span><h3>Tombol memilih fungsi</h3><p>Pengguna menekan salah satu dari tiga tombol untuk meminta mode objek, ekspresi, atau rambu.</p></li>
+          <li class="process-step"><span class="step-number">04</span><span class="step-icon" aria-hidden="true">◉</span><h3>Push button mengganti mode</h3><p>Pengguna menekan push button untuk berganti antara Mode Biasa dan Mode Hemat Daya; switch ON/OFF menyalakan atau mematikan perangkat.</p></li>
           <li class="process-step"><span class="step-number">05</span><span class="step-icon" aria-hidden="true">▣</span><h3>Kamera mengambil gambar</h3><p>Backend meminta satu atau beberapa gambar dari ESP32-CAM ketika deteksi diperlukan.</p></li>
           <li class="process-step"><span class="step-number">06</span><span class="step-icon" aria-hidden="true">✳</span><h3>Backend memproses data</h3><p>Model AI di komputer backend menganalisis gambar; kamera dan ESP32 tidak menjalankan model tersebut.</p></li>
           <li class="process-step"><span class="step-number">07</span><span class="step-icon" aria-hidden="true">♫</span><h3>Informasi disampaikan</h3><p>Ringkasan suara dikirim kembali ke ESP32 untuk diputar melalui speaker I2S.</p></li>
@@ -196,7 +196,7 @@
       <div class="section-heading">
         <div>
           <div class="section-kicker"><span class="kicker-line"></span> INTERACTIVE PREVIEW</div>
-          <h2 id="simTitle">Coba SpiderSense <span>langsung.</span></h2>
+          <h2 id="simTitle">Coba SpiderSense <span>langsung</span></h2>
           <p class="section-subtitle">Jalankan seluruh simulasi di browser tanpa ESP32, atau beralih ke Hardware Mode saat perangkat fisik tersedia.</p>
         </div>
         <div class="mode-switch" role="group" aria-label="Pilih mode penggunaan">
@@ -215,28 +215,54 @@
 
     <!-- ===== PANEL 1: Standalone Simulation (berjalan penuh di browser) ===== -->
     <div id="simPanel">
-    <section class="sim-section page-shell" aria-label="Simulasi SpiderSense tanpa perangkat">
+    <section class="sim-section page-shell" aria-label="Simulasi perangkat SpiderSense tanpa perangkat fisik">
       <div class="sim-grid">
 
-        <article class="sim-card" aria-labelledby="simPushTitle">
-          <div class="demo-card-head"><span class="demo-number">01 / INPUT</span><span class="demo-live">DATA SIMULASI</span></div>
-          <h3 id="simPushTitle">Push Button Simulation</h3>
-          <p class="sim-lead">Tekan tombol virtual seperti pada ESP32 Main. Sistem mengambil snapshot simulasi, memproses, lalu menampilkan hasil contoh sesuai mode.</p>
-          <div class="sim-pushpad" role="group" aria-label="Tombol virtual pemilih mode">
-            <button type="button" class="sim-pbtn" data-sim-mode="objek" aria-pressed="false"><span class="cap" aria-hidden="true">1</span><span class="name">Deteksi Objek</span></button>
-            <button type="button" class="sim-pbtn" data-sim-mode="ekspresi" aria-pressed="false"><span class="cap" aria-hidden="true">2</span><span class="name">Deteksi Ekspresi</span></button>
-            <button type="button" class="sim-pbtn" data-sim-mode="rambu" aria-pressed="false"><span class="cap" aria-hidden="true">3</span><span class="name">Deteksi Rambu</span></button>
+        <!-- 01 Kontrol perangkat -->
+        <article class="sim-card sim-card-wide" aria-labelledby="simDevTitle">
+          <div class="demo-card-head"><span class="demo-number">01 / KONTROL PERANGKAT</span><span class="demo-live">DATA SIMULASI</span></div>
+          <h3 id="simDevTitle">Switch Button &amp; Push Button</h3>
+          <p class="sim-lead">Satu Switch Button (sakelar daya ESP32) dan satu Push Button (mengganti mode). Ini hanya simulasi di browser: tidak memutus listrik dan tidak mengirim perintah ke perangkat mana pun.</p>
+          <div class="sim-split sim-split-device">
+            <div class="sim-controls">
+              <div class="sim-ctl">
+                <span class="sim-ctl-label">SWITCH BUTTON · DAYA ESP32</span>
+                <button type="button" class="sim-switch" id="simPower" role="switch" aria-checked="true" aria-label="Daya ESP32 (simulasi)">
+                  <span class="track" aria-hidden="true"><span class="thumb"></span></span>
+                  <span class="state" id="simPowerLabel">ON</span>
+                </button>
+              </div>
+              <div class="sim-ctl">
+                <span class="sim-ctl-label">PUSH BUTTON · GANTI MODE</span>
+                <button type="button" class="sim-push" id="simModeBtn" aria-describedby="simModeNext">
+                  <span class="cap" aria-hidden="true"></span>
+                  <span class="txt"><b id="simModeName">Mode Biasa</b><small id="simModeNext">Tekan untuk beralih ke Mode Hemat Daya</small></span>
+                </button>
+              </div>
+            </div>
+            <div class="sim-tiles" aria-label="Status perangkat simulasi">
+              <div class="sim-tile" id="tPower" data-state="on"><span class="k">DAYA</span><strong>ON</strong></div>
+              <div class="sim-tile" id="tMode" data-state="on"><span class="k">MODE AKTIF</span><strong>Mode Biasa</strong></div>
+              <div class="sim-tile" id="tSensor" data-state="on"><span class="k">ULTRASONIC</span><strong>—</strong></div>
+              <div class="sim-tile" id="tBuzzer" data-state="on"><span class="k">BUZZER</span><strong>—</strong></div>
+              <div class="sim-tile" id="tLed" data-state="on"><span class="k">LED</span><strong>—</strong></div>
+              <div class="sim-tile" id="tObj" data-state="on"><span class="k">DETEKSI OBJEK</span><strong>—</strong></div>
+              <div class="sim-tile" id="tRambu" data-state="on"><span class="k">DETEKSI RAMBU</span><strong>—</strong></div>
+              <div class="sim-tile" id="tSend" data-state="off"><span class="k">SINYAL KE WEB SERVER / KAMERA</span><strong>—</strong></div>
+            </div>
           </div>
-          <p class="sim-status"><i class="sim-led" id="simLed" data-state="idle" aria-hidden="true"></i><span id="simPushStatus" role="status" aria-live="polite">Belum ada tombol ditekan.</span></p>
         </article>
 
+        <!-- 02 Ultrasonic -->
         <article class="sim-card" aria-labelledby="simSensorTitle">
-          <div class="demo-card-head"><span class="demo-number">02 / DISTANCE</span><span class="demo-live">DATA SIMULASI</span></div>
-          <h3 id="simSensorTitle">Ultrasonic Sensor Simulation</h3>
-          <p class="sim-lead">Geser slider untuk mengatur jarak objek virtual. Angka jarak adalah data simulasi, bukan pembacaan HC-SR04 asli.</p>
+          <div class="demo-card-head"><span class="demo-number">02 / ULTRASONIC</span><span class="demo-live">DATA SIMULASI</span></div>
+          <h3 id="simSensorTitle">Sensor Ultrasonic (HC-SR04)</h3>
+          <p class="sim-lead">Atur jarak objek virtual dengan slider atau angka. Nilai ini data simulasi, bukan pembacaan sensor asli.</p>
           <div class="sim-stage sim-sensor-stage">
-            <svg id="simSensorSvg" viewBox="0 0 420 150" role="img" aria-label="Visualisasi sensor HC-SR04 dan objek virtual pada jarak yang diatur slider" preserveAspectRatio="xMidYMid meet">
+            <svg id="simSensorSvg" viewBox="0 0 420 150" role="img" aria-label="Visualisasi sensor dan objek virtual pada jarak yang diatur" preserveAspectRatio="xMidYMid meet">
               <g stroke="#C9B79C" stroke-width="2" stroke-linecap="round"><path d="M90 128H360"/><path d="M90 123v10M157.5 123v10M225 123v10M292.5 123v10M360 123v10"/></g>
+              <path d="M157.5 30V122" stroke="#C98262" stroke-width="1.5" stroke-dasharray="4 4"/>
+              <text x="161" y="119" font-family="Space Grotesk, sans-serif" font-size="8.5" font-weight="600" fill="#8C4D30">AMBANG 1 m</text>
               <g font-family="DM Sans, sans-serif" font-size="9" fill="#5E574A" text-anchor="middle"><text x="90" y="145">0</text><text x="157.5" y="145">100</text><text x="225" y="145">200</text><text x="292.5" y="145">300</text><text x="360" y="145">400 cm</text></g>
               <g id="simRings" fill="none" stroke="#78866B" stroke-width="2.2" stroke-linecap="round"><path/><path/><path/></g>
               <rect x="12" y="45" width="60" height="60" rx="8" fill="#78866B" stroke="#4F5C44" stroke-width="1.5"/>
@@ -252,79 +278,199 @@
             <div class="sim-readout"><strong id="simDistanceValue">120</strong><span>cm</span></div>
           </div>
           <div class="sim-slider">
-            <label for="simDistance">Jarak objek virtual</label>
-            <input type="range" id="simDistance" min="2" max="400" step="1" value="120" aria-describedby="simZoneNote">
+            <label for="simDistance">Jarak objek virtual (cm)</label>
+            <div class="sim-slider-row">
+              <input type="range" id="simDistance" min="2" max="400" step="1" value="120" aria-describedby="simTrigger">
+              <input type="number" id="simDistNum" min="2" max="400" step="1" value="120" inputmode="numeric" aria-label="Jarak objek dalam sentimeter">
+            </div>
             <div class="sim-presets" role="group" aria-label="Jarak cepat">
               <button type="button" class="button button-quiet" data-cm="30">Dekat · 30</button>
-              <button type="button" class="button button-quiet" data-cm="100">Sedang · 100</button>
+              <button type="button" class="button button-quiet" data-cm="95">≈ 1 m · 95</button>
               <button type="button" class="button button-quiet" data-cm="250">Jauh · 250</button>
             </div>
           </div>
-          <p class="sim-meta" id="simZoneNote">Rentang HC-SR04: 2–400 cm. Waktu gema simulasi ≈ <b id="simEcho">—</b> µs.</p>
+          <p class="sim-meta" id="simTrigger" role="status" aria-live="polite">—</p>
         </article>
 
-        <article class="sim-card" aria-labelledby="simCamTitle">
-          <div class="demo-card-head"><span class="demo-number">03 / CAPTURE</span><span class="demo-live">DATA SIMULASI</span></div>
-          <h3 id="simCamTitle">Camera Capture Simulation</h3>
-          <p class="sim-lead">Pilih gambar contoh atau unggah gambar dari laptop. Tidak mengakses ESP32-CAM maupun kamera laptop, dan gambar tidak dikirim ke server.</p>
-          <div class="sim-stage sim-image-stage">
-            <img id="simPreviewImg" alt="Pratinjau gambar simulasi">
-            <div class="sim-flash" id="simFlash" aria-hidden="true"></div>
-            <div class="camera-overlay">SIMULATED<br><span>NOT A LIVE CAMERA FEED</span></div>
+        <!-- 03 Buzzer & LED -->
+        <article class="sim-card" aria-labelledby="simOutTitle">
+          <div class="demo-card-head"><span class="demo-number">03 / BUZZER &amp; LED</span><span class="demo-live">DATA SIMULASI</span></div>
+          <h3 id="simOutTitle">Indikator Buzzer &amp; LED</h3>
+          <p class="sim-lead">Mode Biasa: interval tetap sebagai penanda lokasi pengguna. Mode Hemat Daya: buzzer makin cepat saat objek makin dekat. Angka interval adalah nilai contoh simulasi.</p>
+          <div class="sim-outs">
+            <div class="sim-out"><span class="sim-bulb" id="simLedBulb" aria-hidden="true"></span><span class="k">LED</span><strong id="simLedText">—</strong></div>
+            <div class="sim-out"><span class="sim-buzz" id="simBuzzIcon" aria-hidden="true"><i></i><i></i><i></i><b>♪</b></span><span class="k">BUZZER</span><strong id="simBuzzText">—</strong></div>
           </div>
-          <div class="sim-thumbs" id="simThumbs" role="group" aria-label="Gambar contoh"></div>
-          <div class="sim-actions">
-            <button type="button" class="button button-primary" id="simSnapBtn"><span aria-hidden="true">◉</span> Ambil snapshot</button>
-            <button type="button" class="button button-quiet" id="simUploadBtn">Unggah gambar…</button>
-            <input type="file" id="simUpload" accept="image/*" hidden>
+          <div class="sim-timeline">
+            <svg id="simTimeline" viewBox="0 0 600 84" preserveAspectRatio="none" role="img" aria-label="Riwayat bunyi buzzer dan nyala LED selama 6 detik terakhir">
+              <rect width="600" height="84" fill="transparent"/>
+              <g stroke="#C9B79C" stroke-width="1"><path d="M0 42H600" stroke-opacity=".6"/><path d="M100 0V84M200 0V84M300 0V84M400 0V84M500 0V84" stroke-opacity=".35"/></g>
+              <g id="simTlBuzz" fill="#A5603F"></g>
+              <g id="simTlLed" fill="#5F8A4B"></g>
+            </svg>
+            <div class="sim-tl-labels"><span>BUZZER</span><span>LED</span><span class="r">6 dtk terakhir → sekarang</span></div>
           </div>
-          <p class="sim-status"><i class="sim-led" id="simSnapLed" data-state="idle" aria-hidden="true"></i><span id="simSnapStatus" role="status" aria-live="polite">Belum ada snapshot.</span></p>
+          <label class="sim-check"><input type="checkbox" id="simBuzzSound"> Bunyikan nada buzzer lewat speaker laptop (WebAudio)</label>
+          <p class="sim-meta" id="simIntervalNote">—</p>
         </article>
 
-        <article class="sim-card" aria-labelledby="simAiTitle">
-          <div class="demo-card-head"><span class="demo-number">04 / VISION AI</span><span class="demo-live">DATA SIMULASI</span></div>
-          <h3 id="simAiTitle">AI Detection Simulation</h3>
-          <p class="sim-lead">Pilih mode deteksi. Hasil berasal dari contoh yang sudah ditentukan: model AI tidak dijalankan dan gambar tidak dianalisis.</p>
-          <div class="sim-tabs" role="group" aria-label="Pilih mode deteksi">
-            <button type="button" class="sim-tab" data-sim-mode="objek" aria-pressed="false">Deteksi Objek</button>
-            <button type="button" class="sim-tab" data-sim-mode="ekspresi" aria-pressed="false">Deteksi Ekspresi</button>
-            <button type="button" class="sim-tab" data-sim-mode="rambu" aria-pressed="false">Deteksi Rambu</button>
-          </div>
-          <div class="sim-stage sim-image-stage" id="simDetectStage">
-            <img id="simDetectImg" alt="Snapshot simulasi yang menjadi masukan deteksi" hidden>
-            <p class="sim-empty" id="simDetectEmpty">Belum ada snapshot. Pilih mode atau tekan tombol virtual untuk memulai.</p>
-            <div class="sim-bbox" id="simBox" hidden><span id="simBoxLabel"></span></div>
-            <div class="sim-scan" aria-hidden="true"></div>
-            <div class="camera-overlay">SIMULATION<br><span>NOT AN ACTUAL RESULT</span></div>
-          </div>
-          <div class="sim-result" aria-live="polite">
-            <div class="sim-result-head"><span class="sim-badge">SIMULATION RESULT</span><span class="sim-demo-tag">DEMO · bukan analisis AI</span></div>
-            <p class="sim-process" id="simProcess" hidden><i class="sim-spinner" aria-hidden="true"></i><span id="simProcessText"></span></p>
-            <div id="simResultBody">
-              <strong class="sim-result-label" id="simResultLabel">—</strong>
-              <p class="sim-result-desc" id="simResultDesc">Belum ada hasil. Pilih mode deteksi untuk melihat contoh hasil.</p>
-              <div class="sim-conf" id="simConf" hidden>
-                <div class="sim-conf-top"><span>Confidence (nilai contoh / data demonstrasi)</span><b id="simConfValue"></b></div>
-                <div class="sim-conf-track"><div id="simConfFill"></div></div>
+        <!-- 04 Deteksi objek -->
+        <article class="sim-card sim-card-wide has-lock" aria-labelledby="simObjTitle">
+          <div class="demo-card-head"><span class="demo-number">04 / DETEKSI OBJEK</span><span class="demo-live">DATA SIMULASI</span></div>
+          <h3 id="simObjTitle">Deteksi Objek: pemicu ultrasonic &amp; cooldown</h3>
+          <p class="sim-lead">Hanya aktif di Mode Biasa. Saat ultrasonic membaca objek pada jarak ≤ 1 m (tiga pembacaan berturut-turut), ESP32 mengirim sinyal ke kamera untuk menjalankan deteksi melalui web server. Setelah itu berlaku cooldown agar deteksi tidak berulang selama objek tetap di sekitar 1 m.</p>
+          <div class="sim-split">
+            <div class="sim-col">
+              <ol class="sim-steps" id="simSteps">
+                <li data-state="idle"><b>1</b> Ultrasonic membaca jarak</li>
+                <li data-state="idle"><b>2</b> Kondisi pemicu terpenuhi (≤ 1 m)</li>
+                <li data-state="idle"><b>3</b> ESP32 mengirim sinyal ke kamera</li>
+                <li data-state="idle"><b>4</b> Kamera mengambil gambar</li>
+                <li data-state="idle"><b>5</b> Web server menjalankan deteksi</li>
+                <li data-state="idle"><b>6</b> Hasil deteksi (contoh)</li>
+                <li data-state="idle"><b>7</b> Cooldown</li>
+              </ol>
+              <div class="sim-cool">
+                <div class="sim-cool-top"><span>COOLDOWN</span><b id="simCoolText">Siap</b></div>
+                <div class="sim-conf-track"><div id="simCoolFill"></div></div>
+                <label class="sim-inline">Durasi cooldown berikutnya
+                  <select id="simCoolSel"><option value="30">30 detik</option><option value="45">45 detik</option><option value="60">60 detik</option></select>
+                </label>
+                <p class="sim-meta" id="simObjMeta">Pemicu: 0 · Tertahan cooldown: 0</p>
+              </div>
+            </div>
+            <div class="sim-col">
+              <div class="sim-stage sim-image-stage" id="simDetectStage">
+                <img id="simDetectImg" alt="Gambar hasil capture simulasi" hidden>
+                <p class="sim-empty" id="simDetectEmpty">Belum ada deteksi. Geser jarak objek ke ≤ 100 cm.</p>
+                <div class="sim-bbox" id="simBox" hidden><span id="simBoxLabel"></span></div>
+                <div class="sim-scan" aria-hidden="true"></div>
+                <div class="camera-overlay">SIMULASI<br><span>BUKAN FEED KAMERA / AI ASLI</span></div>
+              </div>
+              <div class="sim-result" aria-live="polite">
+                <div class="sim-result-head"><span class="sim-badge">SIMULATION RESULT</span><span class="sim-demo-tag">DEMO · bukan analisis AI</span></div>
+                <strong class="sim-result-label" id="simResultLabel">—</strong>
+                <p class="sim-result-desc" id="simResultDesc">Belum ada hasil deteksi objek.</p>
+                <div class="sim-conf" id="simConf" hidden>
+                  <div class="sim-conf-top"><span>Confidence (nilai contoh / data demonstrasi)</span><b id="simConfValue"></b></div>
+                  <div class="sim-conf-track"><div id="simConfFill"></div></div>
+                </div>
               </div>
             </div>
           </div>
+          <div class="sim-source">
+            <span class="sim-ctl-label">GAMBAR YANG DIAMBIL KAMERA SIMULASI</span>
+            <div class="sim-thumbs" id="simThumbs" role="group" aria-label="Pilih gambar contoh"></div>
+            <div class="sim-actions">
+              <button type="button" class="button button-quiet" id="simUploadBtn">Unggah gambar dari laptop…</button>
+              <input type="file" id="simUpload" accept="image/*" hidden>
+              <span class="sim-meta" id="simSrcNote" role="status" aria-live="polite"></span>
+            </div>
+          </div>
+          <div class="sim-lock" id="simObjLock" hidden><span></span></div>
         </article>
 
+        <!-- 05 Deteksi rambu -->
+        <article class="sim-card sim-card-wide has-lock" aria-labelledby="simRbTitle">
+          <div class="demo-card-head"><span class="demo-number">05 / DETEKSI RAMBU</span><span class="demo-live">DATA SIMULASI</span></div>
+          <h3 id="simRbTitle">Deteksi Rambu: bounding box → jarak &amp; arah jam</h3>
+          <p class="sim-lead">Berjalan terus-menerus di Mode Biasa. Lebar bounding box (px) dikalibrasi menjadi jarak, dan selisih titik pusat bounding box terhadap titik pusat kamera menjadi arah jam. Posisi dan ukuran rambu di bawah adalah data contoh yang bisa Anda geser; bukan hasil AI sungguhan.</p>
+          <div class="sim-split sim-split-rambu">
+            <div class="sim-col">
+              <div class="sim-stage sim-frame-stage">
+                <svg id="rbSvg" viewBox="0 0 640 400" role="img" aria-label="Frame kamera simulasi dengan bounding box rambu, titik pusat kamera, dan titik pusat rambu">
+                  <rect width="640" height="400" fill="#F1E4CC"/>
+                  <circle cx="540" cy="64" r="30" fill="#F1D8C8"/>
+                  <g fill="#C9B79C" opacity=".7"><rect x="18" y="176" width="92" height="130"/><rect x="118" y="208" width="68" height="98"/><rect x="430" y="190" width="84" height="116"/><rect x="522" y="164" width="100" height="142"/></g>
+                  <rect y="300" width="640" height="100" fill="#D8C8AD"/><rect y="300" width="640" height="6" fill="#A8B59A"/>
+                  <g id="rbSign"></g>
+                  <path d="M320 0V400M0 200H640" stroke="#403B32" stroke-opacity=".3" stroke-dasharray="6 6"/>
+                  <g id="rbOverlay">
+                    <line id="rbLink" stroke="#403B32" stroke-width="2" stroke-dasharray="5 4"/>
+                    <rect id="rbBox" fill="rgba(201,130,98,.12)" stroke="#C98262" stroke-width="3"/>
+                    <circle id="rbSignCenter" r="7" fill="#C98262" stroke="#fff" stroke-width="2"/>
+                    <text id="rbBoxLabel" font-family="Space Grotesk, sans-serif" font-size="15" font-weight="700" fill="#8C4D30" paint-order="stroke" stroke="#F5F0E6" stroke-width="4"></text>
+                    <text id="rbSignCenterLabel" font-family="DM Sans, sans-serif" font-size="12" font-weight="700" fill="#8C4D30" paint-order="stroke" stroke="#F5F0E6" stroke-width="4">Pusat rambu</text>
+                  </g>
+                  <circle cx="320" cy="200" r="7" fill="#78866B" stroke="#fff" stroke-width="2"/>
+                  <text x="330" y="222" font-family="DM Sans, sans-serif" font-size="12" font-weight="700" fill="#4F5C44" paint-order="stroke" stroke="#F5F0E6" stroke-width="4">Pusat kamera</text>
+                </svg>
+                <div class="camera-overlay">SIMULASI<br><span>DATA CONTOH · BUKAN AI</span></div>
+              </div>
+              <p class="sim-status"><i class="sim-led" id="rbLed" data-state="idle" aria-hidden="true"></i><span id="rbScan" role="status">—</span></p>
+            </div>
+            <div class="sim-col">
+              <div class="sim-clockwrap">
+                <svg id="clkSvg" viewBox="0 0 200 200" role="img" aria-label="Penunjuk arah jam rambu">
+                  <circle cx="100" cy="100" r="92" fill="#FBF8F1" stroke="#C9B79C" stroke-width="2"/>
+                  <path id="clkWedge" fill="rgba(168,181,154,.35)" stroke="#78866B" stroke-width="1" stroke-dasharray="3 3"/>
+                  <g id="clkNums" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="600" fill="#5E574A" text-anchor="middle"></g>
+                  <line id="clkHand" x1="100" y1="100" x2="100" y2="40" stroke="#C98262" stroke-width="5" stroke-linecap="round"/>
+                  <circle cx="100" cy="100" r="9" fill="#403B32"/><circle cx="100" cy="100" r="3.5" fill="#F5F0E6"/>
+                </svg>
+                <p class="sim-meta">Jam 12 = lurus ke depan, jam 3 = kanan, jam 9 = kiri. Area hijau = sudut pandang kamera (asumsi 66°).</p>
+              </div>
+              <div class="sim-result" aria-live="polite">
+                <div class="sim-result-head"><span class="sim-badge">SIMULASI</span><span class="sim-demo-tag">DEMO · data contoh, bukan hasil AI</span></div>
+                <strong class="sim-result-label" id="rbLabel">—</strong>
+                <p class="sim-result-desc" id="rbDesc">—</p>
+              </div>
+            </div>
+          </div>
+          <dl class="sim-calc" id="rbCalc">
+            <div><dt>Lebar bounding box</dt><dd id="cW">—</dd></div>
+            <div><dt>Jarak = (ref. px × ref. m) ÷ lebar</dt><dd id="cDist">—</dd></div>
+            <div><dt>Pusat bounding box (x, y)</dt><dd id="cBox">—</dd></div>
+            <div><dt>Pusat kamera (x, y)</dt><dd id="cCam">320, 200 px</dd></div>
+            <div><dt>Selisih Δx</dt><dd id="cDx">—</dd></div>
+            <div><dt>Sudut = atan(Δx ÷ f)</dt><dd id="cAng">—</dd></div>
+            <div><dt>Arah jam (sudut ÷ 30°)</dt><dd id="cHour">—</dd></div>
+          </dl>
+          <div class="sim-rb-controls">
+            <div class="sim-presets sim-presets-4" role="group" aria-label="Contoh data rambu">
+              <button type="button" class="button button-quiet" data-rb="0">Berhenti · kiri jauh</button>
+              <button type="button" class="button button-quiet" data-rb="1">Dilarang masuk · tengah</button>
+              <button type="button" class="button button-quiet" data-rb="2">Penyeberangan · kanan</button>
+              <button type="button" class="button button-quiet" data-rb="3">Berhenti · dekat</button>
+              <button type="button" class="button button-quiet" data-rb="-1">Tidak ada rambu</button>
+            </div>
+            <div class="sim-rb-sliders">
+              <div class="sim-slider"><label for="rbCx">Posisi horizontal pusat rambu: <b id="rbCxVal">120</b> px</label><input type="range" id="rbCx" min="0" max="640" step="1" value="120"></div>
+              <div class="sim-slider"><label for="rbW">Lebar bounding box: <b id="rbWVal">85</b> px</label><input type="range" id="rbW" min="20" max="300" step="1" value="85"></div>
+            </div>
+            <div class="sim-rb-cal">
+              <span class="sim-ctl-label">KALIBRASI JARAK</span>
+              <label class="sim-inline">Ukuran referensi <input type="number" id="calPx" min="10" max="400" step="1" value="85"> px</label>
+              <label class="sim-inline">= jarak <input type="number" id="calM" min="0.5" max="10" step="0.1" value="2"> m</label>
+              <label class="sim-check"><input type="checkbox" id="rbAuto"> Putar contoh otomatis (tiap 4 dtk)</label>
+            </div>
+          </div>
+          <div class="sim-lock" id="simRbLock" hidden><span></span></div>
+        </article>
+
+        <!-- 06 Audio -->
         <article class="sim-card sim-card-wide" aria-labelledby="simAudioTitle">
-          <div class="demo-card-head"><span class="demo-number">05 / AUDIO</span><span class="demo-live">DATA SIMULASI</span></div>
+          <div class="demo-card-head"><span class="demo-number">06 / AUDIO</span><span class="demo-live">DATA SIMULASI</span></div>
           <h3 id="simAudioTitle">Audio Feedback Simulation</h3>
           <p class="sim-lead">Hasil simulasi dibacakan oleh browser melalui Web Speech API (<code>speechSynthesis</code>). Tidak memerlukan backend TTS.</p>
-          <blockquote class="sim-speech" id="simSpeechText">Belum ada hasil untuk dibacakan. Jalankan deteksi terlebih dahulu.</blockquote>
+          <blockquote class="sim-speech" id="simSpeechText">Belum ada hasil untuk dibacakan.</blockquote>
           <div class="sim-actions">
-            <button type="button" class="button button-primary" id="simSpeakBtn" disabled><span aria-hidden="true">▶</span> Dengarkan hasil</button>
+            <button type="button" class="button button-primary" id="simSpeakObj" disabled><span aria-hidden="true">▶</span> Dengarkan hasil objek</button>
+            <button type="button" class="button button-primary" id="simSpeakRb" disabled><span aria-hidden="true">▶</span> Dengarkan hasil rambu</button>
             <button type="button" class="button button-quiet" id="simStopBtn" disabled><span aria-hidden="true">■</span> Hentikan suara</button>
-            <label class="sim-check"><input type="checkbox" id="simAutoSpeak"> Bacakan otomatis setiap hasil baru</label>
+            <label class="sim-check"><input type="checkbox" id="simAutoSpeak"> Bacakan otomatis hasil deteksi objek baru</label>
           </div>
           <p class="sim-status"><i class="sim-led" id="simAudioLed" data-state="idle" aria-hidden="true"></i><span id="simAudioStatus" role="status" aria-live="polite">Audio siap.</span></p>
         </article>
+
+        <!-- 07 Log -->
+        <article class="sim-card sim-card-wide" aria-labelledby="simLogTitle">
+          <div class="demo-card-head"><span class="demo-number">07 / LOG</span><span class="demo-live">DATA SIMULASI</span></div>
+          <h3 id="simLogTitle">Log kejadian simulasi</h3>
+          <ol class="sim-log" id="simLog" aria-live="off"></ol>
+        </article>
       </div>
-      <p class="sim-disclaimer">Semua visual, angka jarak, bounding box, dan confidence pada mode ini adalah data simulasi untuk demonstrasi antarmuka. Untuk hasil nyata gunakan Hardware Mode dengan perangkat terpasang.</p>
+      <p class="sim-disclaimer">Semua visual, angka jarak, interval, bounding box, dan confidence pada mode ini adalah data simulasi untuk demonstrasi antarmuka dan tidak berasal dari perangkat asli. Untuk data nyata gunakan Hardware Mode dengan perangkat terpasang. Nilai ambang, interval, dan sudut pandang kamera adalah asumsi contoh; sesuaikan dengan firmware Anda.</p>
     </section>
     </div>
 
@@ -393,7 +539,7 @@
         <article class="demo-card">
           <div class="demo-card-head"><span class="demo-number">01 / INPUT</span><span class="demo-live">UI PREVIEW</span></div>
           <h3>Push Button Simulation</h3>
-          <p>Tiga tombol fisik pada ESP32 Main memilih fungsi: objek, ekspresi, atau rambu. Tombol virtual ini hanya demo antarmuka, tidak mengirim perintah.</p>
+          <p>Satu push button pada ESP32 Main mengganti mode (Mode Biasa / Mode Hemat Daya). Tombol virtual ini hanya demo antarmuka, tidak mengirim perintah. Simulasi lengkap ada di Standalone Simulation.</p>
           <div class="demo-visual button-visual">
             <div class="button-device" aria-hidden="true"><div class="button-board"><span class="board-chip"></span><span class="board-pin pin-a"></span><span class="board-pin pin-b"></span><span class="board-light"></span></div><span class="button-cap"></span></div>
             <button type="button" class="virtual-button" id="virtualButton" aria-label="Tekan tombol simulasi">PRESS</button>
@@ -499,7 +645,7 @@
       </div>
 
       <div class="demo-control-panel">
-        <div class="demo-control-copy"><span class="component-type">ON-DEMAND · ESP32-CAM</span><h3>Uji mode deteksi</h3><p>Permintaan dikirim ke backend. Backend menggunakan ESP32-CAM yang dikonfigurasi, bukan kamera browser.</p></div>
+        <div class="demo-control-copy"><span class="component-type">ON-DEMAND · ESP32-CAM</span><h3>Uji mode deteksi</h3><p>Permintaan dikirim ke backend. Backend menggunakan ESP32-CAM yang dikonfigurasi, bukan kamera browser. Ini tombol uji di web, bukan tombol fisik perangkat.</p></div>
         <div class="quick-actions" role="group" aria-label="Pilih mode deteksi">
           <button type="button" class="button button-quiet quick-command" data-mode="objek">01 <span>Deteksi Objek</span><b>↗</b></button>
           <button type="button" class="button button-quiet quick-command" data-mode="ekspresi">02 <span>Deteksi Ekspresi</span><b>↗</b></button>

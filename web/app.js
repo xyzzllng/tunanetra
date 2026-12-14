@@ -722,9 +722,8 @@ document.getElementById("backToTop")?.addEventListener("click", () => {
    STANDALONE SIMULATION MODE + pemilih mode
    ---------------------------------------------------------------------
    Seluruh kode di bawah berjalan 100% di browser: tidak memanggil /api/*,
-   tidak membuka WebSocket/EventSource, tidak memakai ESP32 maupun kamera
-   laptop. Semua hasil adalah DATA CONTOH yang sudah ditentukan; tidak ada
-   model AI yang dijalankan dan gambar tidak dianalisis.
+   tidak membuka WebSocket/EventSource, tidak memakai ESP32 maupun kamera.
+   Semua hasil adalah DATA CONTOH; tidak ada model AI yang dijalankan.
    Hardware Mode memakai kode lama di atas (start / stopHardware).
    ===================================================================== */
 (function setupSimulation() {
@@ -732,13 +731,6 @@ document.getElementById("backToTop")?.addEventListener("click", () => {
   const panelSim = $("simPanel");
   const panelHw = $("hardwarePanel");
   if (!panelSim || !panelHw) return;
-
-  /* ---------- Data mode ---------- */
-  const MODES = {
-    objek: { key: 1, name: "Deteksi Objek" },
-    ekspresi: { key: 2, name: "Deteksi Ekspresi" },
-    rambu: { key: 3, name: "Deteksi Rambu" },
-  };
 
   /* ---------- Gambar contoh (SVG dibuat di browser, tanpa file gambar) ---------- */
   const svgUri = (svg) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
@@ -840,242 +832,103 @@ document.getElementById("backToTop")?.addEventListener("click", () => {
     rambu: { label: "Rambu berhenti (contoh)", phrase: "berhenti", conf: 80, box: [62, 12, 26, 36] },
   };
 
-  /* ---------- State ---------- */
-  const S = {
-    appMode: "sim",
-    mode: null,
-    source: null,      // { kind, src, name, scene? }
-    snapshot: null,    // { src, name, kind, scene?, n, time }
-    snapN: 0,
-    distance: 120,
-    result: null,
-    autoSpeak: false,
-    uploadUrl: null,
-    active: true,
-  };
-  let timers = [];
-  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
-  const cancelRun = () => { timers.forEach(clearTimeout); timers = []; };
-  const clock = (d) => d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
+  /* =====================================================================
+     MESIN PERANGKAT SIMULASI
+     Semua nilai di bawah adalah ASUMSI CONTOH untuk demonstrasi.
+     Waktu memakai performance.now() (jam monoton): cooldown berupa tenggat
+     absolut, jadi tidak bisa dilewati dengan menggeser slider, mengganti
+     mode, atau memperbarui tampilan.
+     ===================================================================== */
+  const TRIGGER_CM = 100;        // ambang pemicu deteksi objek (≈ 1 m)
+  const TRIGGER_READS = 3;       // pembacaan berturut-turut yang diperlukan
+  const SENSOR_MS = 200;         // periode baca ultrasonic
+  const NORMAL_BUZZ_MS = 3000;   // Mode Biasa: interval buzzer tetap
+  const NORMAL_LED_MS = 1500;    // Mode Biasa: interval LED tetap
+  const SAVER_LED_MS = 1000;     // Mode Hemat Daya: interval LED tetap
+  const BUZZ_ON_MS = 90, LED_ON_MS = 160;
+  const saverBuzzMs = (cm) => Math.min(2000, Math.max(100, Math.round(cm * 5)));
+  const STAGE_MS = { signal: 700, capture: 900, process: 1400 };
+  const FRAME = { w: 640, h: 400, fov: 66 };   // frame kamera simulasi & sudut pandang asumsi
+  const SIGN_CY = 150;
+  const TL_WINDOW = 6000;
+
+  const SIGN_PRESETS = [
+    { name: "Rambu Berhenti", type: "stop", cx: 120, w: 85 },
+    { name: "Rambu Dilarang Masuk", type: "noentry", cx: 330, w: 130 },
+    { name: "Rambu Penyeberangan", type: "crossing", cx: 540, w: 60 },
+    { name: "Rambu Berhenti", type: "stop", cx: 300, w: 200 },
+  ];
+
+  const D = {
+    power: true, mode: "normal", distance: 120,
+    reading: null, lastRead: 0, consec: 0, blockedLogged: false,
+    stage: "idle", stageAt: 0, cooldownUntil: 0, cooldownMs: 30000, coolTotal: 30000,
+    triggers: 0, blocked: 0, captured: null, objResult: null, objDone: false,
+    rb: { present: true, name: "Rambu Berhenti", type: "stop", cx: 120, w: 85, frame: 0, lastFrame: 0, lastAuto: 0, autoIdx: 0, auto: false },
+    cal: { px: 85, m: 2 },
+    lastBuzz: -1e9, lastLed: -1e9, buzzOn: false, ledOn: false,
+    beeps: [], flashes: [],
+    source: null, uploadUrl: null,
+    speakObj: "", speakRb: "",
+  };
   const E = {
-    pbtns: Array.from(document.querySelectorAll(".sim-pbtn")),
-    tabs: Array.from(document.querySelectorAll(".sim-tab")),
-    led: $("simLed"), pushStatus: $("simPushStatus"),
-    range: $("simDistance"), distVal: $("simDistanceValue"), zone: $("simZone"), echo: $("simEcho"),
-    svg: $("simSensorSvg"), obj: $("simObj"), rings: Array.from(document.querySelectorAll("#simRings path")),
-    previewImg: $("simPreviewImg"), flash: $("simFlash"), thumbs: $("simThumbs"),
-    snapBtn: $("simSnapBtn"), uploadBtn: $("simUploadBtn"), upload: $("simUpload"),
-    snapLed: $("simSnapLed"), snapStatus: $("simSnapStatus"),
-    stage: $("simDetectStage"), detectImg: $("simDetectImg"), detectEmpty: $("simDetectEmpty"),
-    box: $("simBox"), boxLabel: $("simBoxLabel"),
-    process: $("simProcess"), processText: $("simProcessText"),
-    resLabel: $("simResultLabel"), resDesc: $("simResultDesc"),
-    conf: $("simConf"), confVal: $("simConfValue"), confFill: $("simConfFill"),
-    speechText: $("simSpeechText"), speakBtn: $("simSpeakBtn"), stopBtn: $("simStopBtn"),
-    autoSpeak: $("simAutoSpeak"), audioLed: $("simAudioLed"), audioStatus: $("simAudioStatus"),
     modeBtns: Array.from(document.querySelectorAll("[data-app-mode]")),
     banner: $("modeBanner"), bannerTitle: $("modeBannerTitle"), bannerText: $("modeBannerText"),
+    power: $("simPower"), powerLabel: $("simPowerLabel"), modeBtn: $("simModeBtn"), modeName: $("simModeName"), modeNext: $("simModeNext"),
+    tiles: { power: $("tPower"), mode: $("tMode"), sensor: $("tSensor"), buzzer: $("tBuzzer"), led: $("tLed"), obj: $("tObj"), rambu: $("tRambu"), send: $("tSend") },
+    range: $("simDistance"), num: $("simDistNum"), distVal: $("simDistanceValue"), zone: $("simZone"), trigger: $("simTrigger"),
+    obj: $("simObj"), rings: Array.from(document.querySelectorAll("#simRings path")),
+    ledBulb: $("simLedBulb"), ledText: $("simLedText"), buzzIcon: $("simBuzzIcon"), buzzText: $("simBuzzText"),
+    tlBuzz: $("simTlBuzz"), tlLed: $("simTlLed"), buzzSound: $("simBuzzSound"), intervalNote: $("simIntervalNote"),
+    steps: Array.from(document.querySelectorAll("#simSteps li")), coolText: $("simCoolText"), coolFill: $("simCoolFill"), coolSel: $("simCoolSel"), objMeta: $("simObjMeta"),
+    stage: $("simDetectStage"), detectImg: $("simDetectImg"), detectEmpty: $("simDetectEmpty"), box: $("simBox"), boxLabel: $("simBoxLabel"),
+    resLabel: $("simResultLabel"), resDesc: $("simResultDesc"), conf: $("simConf"), confVal: $("simConfValue"), confFill: $("simConfFill"),
+    thumbs: $("simThumbs"), uploadBtn: $("simUploadBtn"), upload: $("simUpload"), srcNote: $("simSrcNote"),
+    objLock: $("simObjLock"), rbLock: $("simRbLock"),
+    rbSvg: $("rbSvg"), rbSign: $("rbSign"), rbOverlay: $("rbOverlay"), rbLink: $("rbLink"), rbBox: $("rbBox"), rbCenter: $("rbSignCenter"), rbBoxLabel: $("rbBoxLabel"), rbCenterLabel: $("rbSignCenterLabel"),
+    rbLed: $("rbLed"), rbScan: $("rbScan"), rbLabel: $("rbLabel"), rbDesc: $("rbDesc"),
+    clkWedge: $("clkWedge"), clkNums: $("clkNums"), clkHand: $("clkHand"),
+    rbCx: $("rbCx"), rbCxVal: $("rbCxVal"), rbW: $("rbW"), rbWVal: $("rbWVal"), calPx: $("calPx"), calM: $("calM"), rbAuto: $("rbAuto"),
+    cW: $("cW"), cDist: $("cDist"), cBox: $("cBox"), cDx: $("cDx"), cAng: $("cAng"), cHour: $("cHour"),
+    speechText: $("simSpeechText"), speakObj: $("simSpeakObj"), speakRb: $("simSpeakRb"), stopBtn: $("simStopBtn"), autoSpeak: $("simAutoSpeak"),
+    audioLed: $("simAudioLed"), audioStatus: $("simAudioStatus"), log: $("simLog"),
   };
-  const setLed = (el, state) => { if (el) el.dataset.state = state; };
+  const clock = (d) => d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const nowMs = () => performance.now();
+  const fmtM = (v) => v.toFixed(1).replace(".", ",");
+  const setTxt = (el, v) => { if (el && el.textContent !== v) el.textContent = v; };
+  const setTile = (tile, state, text) => { tile.dataset.state = state; setTxt(tile.querySelector("strong"), text); };
+  const isActiveNormal = () => D.power && D.mode === "normal";
 
-  /* ---------- Hasil deteksi contoh ---------- */
-  function buildResult(mode) {
-    const snap = S.snapshot;
-    const scene = snap && snap.scene;
-    const d = S.distance;
-    let label, phrase, conf, box, generic = false;
-    if (scene) {
-      const item = mode === "objek" ? scene.obj : mode === "ekspresi" ? scene.face : scene.sign;
-      label = item.label; phrase = item.phrase; conf = item.conf; box = scene.boxes[mode];
-    } else {
-      const g = GENERIC[mode];
-      label = g.label; phrase = g.phrase; conf = g.conf; box = g.box; generic = true;
-    }
-    let desc, speech;
-    if (mode === "objek") {
-      desc = `${label} terdeteksi di depan Anda, kira-kira ${d} cm (jarak dari slider simulasi).`;
-      speech = `Objek terdeteksi di depan Anda: ${phrase}, sekitar ${d} sentimeter.`;
-    } else if (mode === "ekspresi") {
-      desc = `Wajah di depan Anda tampak ${phrase}.`;
-      speech = `Terdeteksi ekspresi ${phrase}.`;
-    } else {
-      desc = `${label} terdeteksi di sisi jalan.`;
-      speech = `Terdeteksi rambu ${phrase}.`;
-    }
-    if (generic) desc += " Posisi kotak dan hasil ini contoh tetap; gambar Anda tidak dianalisis.";
-    return { mode, label, desc, speech, conf, box, generic };
+  /* ---------- Log ---------- */
+  const logLines = [];
+  function log(text) {
+    logLines.unshift(`${clock(new Date())}  ${text}`);
+    if (logLines.length > 40) logLines.pop();
+    E.log.textContent = "";
+    logLines.slice(0, 10).forEach((l) => { const li = document.createElement("li"); li.textContent = l; E.log.appendChild(li); });
   }
 
-  /* ---------- Render ---------- */
-  function renderResult() {
-    const r = S.result;
-    const has = !!r;
-    E.resLabel.textContent = has ? r.label : "—";
-    E.resDesc.textContent = has ? r.desc : "Belum ada hasil. Pilih mode deteksi untuk melihat contoh hasil.";
-    E.conf.hidden = !has;
-    if (has) {
-      E.confVal.textContent = `${r.conf}% · contoh`;
-      E.confFill.style.width = `${r.conf}%`;
-      const [l, t, w, h] = r.box;
-      E.box.style.cssText = `left:${l}%;top:${t}%;width:${w}%;height:${h}%`;
-      E.box.classList.toggle("label-in", t < 14);
-      E.box.classList.toggle("label-right", l + w > 62);
-      E.boxLabel.textContent = `${r.label} · DEMO`;
-    }
-    E.box.hidden = !has;
-    E.speechText.textContent = has ? `“${r.speech}”` : "Belum ada hasil untuk dibacakan. Jalankan deteksi terlebih dahulu.";
-    if (hasSpeech) E.speakBtn.disabled = !has;
-  }
-
-  function renderSnapshot() {
-    const snap = S.snapshot;
-    E.detectImg.hidden = !snap;
-    E.detectEmpty.hidden = !!snap;
-    if (snap) {
-      E.detectImg.src = snap.src;
-      E.detectImg.alt = `Snapshot simulasi nomor ${snap.n}: ${snap.name}`;
-    }
-  }
-
-  function setProcessing(on, text) {
-    E.stage.classList.toggle("is-processing", on);
-    E.process.hidden = !on;
-    if (on && text) E.processText.textContent = text;
-    E.tabs.concat(E.pbtns).forEach((b) => b.classList.toggle("is-busy", on));
-  }
-
-  function setActiveMode(mode) {
-    S.mode = mode;
-    E.pbtns.concat(E.tabs).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.simMode === mode)));
-  }
-
-  /* ---------- Sumber gambar & snapshot ---------- */
-  function setSource(src) {
-    cancelRun();
-    stopSpeech(true);
-    S.source = src;
-    S.snapshot = null;
-    S.result = null;
-    E.previewImg.src = src.src;
-    E.previewImg.alt = src.kind === "upload" ? `Gambar unggahan: ${src.name}` : `Gambar contoh: ${src.name}`;
-    Array.from(E.thumbs.children).forEach((b, i) => b.setAttribute("aria-pressed", String(src.kind === "sample" && src.index === i)));
-    setProcessing(false);
-    renderSnapshot();
-    renderResult();
-    setLed(E.snapLed, "idle");
-    E.snapStatus.textContent = `Sumber: ${src.name}. Tekan “Ambil snapshot” untuk mengambil gambar simulasi.`;
-  }
-
-  function takeSnapshot() {
-    cancelRun();
-    S.snapN += 1;
-    S.snapshot = { src: S.source.src, name: S.source.name, kind: S.source.kind, scene: S.source.scene, n: S.snapN, time: new Date() };
-    S.result = null;
-    E.flash.classList.remove("fire");
-    void E.flash.offsetWidth; // memulai ulang animasi
-    E.flash.classList.add("fire");
-    setLed(E.snapLed, "done");
-    E.snapStatus.textContent = `✓ Snapshot #${S.snapN} berhasil diambil (simulasi) · ${clock(S.snapshot.time)} · ${S.snapshot.name}`;
-    renderSnapshot();
-    renderResult();
-  }
-
-  /* ---------- Menjalankan deteksi (simulasi) ---------- */
-  function runDetection(mode, fromButton) {
-    if (!MODES[mode]) return;
-    stopSpeech(true);
-    const needSnap = fromButton || !S.snapshot;
-    if (needSnap) takeSnapshot(); else cancelRun();
-    setActiveMode(mode);
-    S.result = null;
-    renderResult();
-    setProcessing(true, needSnap ? "Mengambil snapshot simulasi…" : "Menyiapkan simulasi…");
-    setLed(E.led, "busy");
-    const name = MODES[mode].name;
-    E.pushStatus.textContent = fromButton
-      ? `Tombol ${MODES[mode].key} ditekan → mode ${name} (simulasi). Memproses…`
-      : `Mode ${name} dipilih (simulasi). Memproses…`;
-    later(() => { E.processText.textContent = `Menjalankan simulasi ${name.toLowerCase()}…`; }, 500);
-    later(() => { E.processText.textContent = "Menyusun hasil contoh…"; }, 1100);
-    later(() => {
-      S.result = buildResult(mode);
-      setProcessing(false);
-      renderResult();
-      setLed(E.led, "done");
-      E.pushStatus.textContent = `Selesai: ${name}. Hasil ditandai SIMULATION RESULT (data contoh).`;
-      if (S.autoSpeak) speak();
-    }, 1700);
-  }
-
-  /* ---------- Sensor ultrasonik (simulasi) ---------- */
-  const SENSOR_X0 = 90, SENSOR_SPAN = 270, SENSOR_FRONT = 76;
-  const objFront = () => SENSOR_X0 + (S.distance / 400) * SENSOR_SPAN;
-  let phase = 0, last = 0, raf = 0;
-
-  function drawRings(ph) {
-    const fx = objFront();
-    const span = Math.max(fx - SENSOR_FRONT, 10);
-    E.rings.forEach((p, i) => {
-      const q = (ph + i / 3) % 1;
-      const x = SENSOR_FRONT + q * span;
-      const r = 8 + q * 26;
-      p.setAttribute("d", `M${x.toFixed(1)} ${(75 - r).toFixed(1)}A${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${x.toFixed(1)} ${(75 + r).toFixed(1)}`);
-      p.setAttribute("stroke-opacity", ((1 - q) * 0.9).toFixed(2));
-    });
-  }
-  function frame(ts) {
-    raf = requestAnimationFrame(frame);
-    const dt = last ? Math.min((ts - last) / 1000, 0.1) : 0;
-    last = ts;
-    phase = (phase + dt / (0.9 + (S.distance / 400) * 1.8)) % 1;
-    drawRings(phase);
-  }
-  const reducedMotion = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  function syncAnimation() {
-    const run = S.appMode === "sim" && location.hash === "#simulation" && !document.hidden && !reducedMotion();
-    if (run && !raf) { last = 0; raf = requestAnimationFrame(frame); }
-    else if (!run && raf) { cancelAnimationFrame(raf); raf = 0; }
-    if (!run) drawRings(0.3);
-  }
-
-  function updateDistance(cm) {
-    S.distance = cm;
-    E.range.value = String(cm);
-    E.range.setAttribute("aria-valuetext", `${cm} sentimeter`);
-    E.distVal.textContent = String(cm);
-    E.obj.style.transform = `translateX(${objFront().toFixed(1)}px)`;
-    E.echo.textContent = String(Math.round(cm * 58));
-    const zone = cm < 50 ? "near" : cm <= 150 ? "mid" : "far";
-    E.zone.dataset.zone = zone;
-    E.zone.textContent = zone === "near" ? "DEKAT" : zone === "mid" ? "SEDANG" : "JAUH";
-    if (!raf) drawRings(0.3);
-    if (S.result && S.result.mode === "objek") { S.result = buildResult("objek"); renderResult(); }
-  }
-
-  /* ---------- Audio (speechSynthesis, tanpa backend) ---------- */
+  /* ---------- Audio (speechSynthesis) ---------- */
   const hasSpeech = "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
   let speechId = 0;
-  function pickVoice() {
-    if (!hasSpeech) return null;
-    return speechSynthesis.getVoices().find((v) => v.lang && v.lang.toLowerCase().startsWith("id")) || null;
-  }
-  function audioState(state, text) { setLed(E.audioLed, state); E.audioStatus.textContent = text; E.stopBtn.disabled = state !== "busy"; }
+  function audioState(state, text) { E.audioLed.dataset.state = state; E.audioStatus.textContent = text; E.stopBtn.disabled = state !== "busy"; }
   function stopSpeech(silent) {
     if (!hasSpeech) return;
-    const wasSpeaking = speechSynthesis.speaking || speechSynthesis.pending;
+    const was = speechSynthesis.speaking || speechSynthesis.pending;
     speechId += 1;
     speechSynthesis.cancel();
-    if (wasSpeaking && !silent) audioState("idle", "Suara dihentikan.");
-    else if (wasSpeaking) audioState("idle", "Audio siap.");
+    if (was) audioState("idle", silent ? "Audio siap." : "Suara dihentikan.");
   }
-  function speak() {
-    if (!hasSpeech || !S.result) return;
+  function speak(text) {
+    if (!hasSpeech || !text) return;
     const id = ++speechId;
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(S.result.speech);
+    E.speechText.textContent = `“${text}”`;
+    const u = new SpeechSynthesisUtterance(text);
     u.lang = "id-ID";
-    const voice = pickVoice();
+    const voice = speechSynthesis.getVoices().find((v) => v.lang && v.lang.toLowerCase().startsWith("id"));
     if (voice) u.voice = voice;
     u.onstart = () => { if (id === speechId) audioState("busy", "Memutar audio…"); };
     u.onend = () => { if (id === speechId) audioState("done", "Selesai diputar."); };
@@ -1083,8 +936,395 @@ document.getElementById("backToTop")?.addEventListener("click", () => {
     audioState("busy", voice ? "Memutar audio…" : "Memutar audio (suara Indonesia tidak ditemukan; memakai suara default browser)…");
     speechSynthesis.speak(u);
   }
+  function refreshSpeakButtons() {
+    if (!hasSpeech) return;
+    E.speakObj.disabled = !D.speakObj;
+    E.speakRb.disabled = !D.speakRb;
+  }
+
+  /* ---------- Nada buzzer (opsional, WebAudio) ---------- */
+  let actx = null;
+  function beepSound() {
+    if (!E.buzzSound.checked || !actx) return;
+    try {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = "square"; o.frequency.value = 2000; g.gain.value = 0.04;
+      o.connect(g); g.connect(actx.destination);
+      o.start(); o.stop(actx.currentTime + BUZZ_ON_MS / 1000);
+    } catch (e) { /* abaikan */ }
+  }
+
+  /* ---------- Deteksi objek ---------- */
+  function setSource(src) {
+    D.source = src;
+    Array.from(E.thumbs.children).forEach((b, i) => b.setAttribute("aria-pressed", String(src.kind === "sample" && src.index === i)));
+    E.srcNote.textContent = src.kind === "upload"
+      ? `Sumber: ${src.name} (unggahan; hasil deteksi tetap berupa contoh, gambar tidak dianalisis).`
+      : `Sumber: gambar contoh “${src.name}”.`;
+  }
+  function objResultFor(snap, reading) {
+    const scene = snap.scene;
+    let label, phrase, conf, box, generic = false;
+    if (scene) { label = scene.obj.label; phrase = scene.obj.phrase; conf = scene.obj.conf; box = scene.boxes.objek; }
+    else { const g = GENERIC.objek; label = g.label; phrase = g.phrase; conf = g.conf; box = g.box; generic = true; }
+    let desc = `${label} terdeteksi di depan Anda; jarak ultrasonic saat pemicu ${reading} cm (data simulasi).`;
+    if (generic) desc += " Posisi kotak dan hasil ini contoh tetap; gambar Anda tidak dianalisis.";
+    return { label, desc, conf, box, speech: `Objek terdeteksi di depan Anda: ${phrase}, sekitar ${reading} sentimeter.` };
+  }
+  function startPipeline(now) {
+    D.stage = "signal"; D.stageAt = now; D.objDone = false;
+    D.cooldownMs = Number(E.coolSel.value) * 1000;
+    D.coolTotal = D.cooldownMs;
+    D.cooldownUntil = now + D.cooldownMs;
+    D.triggers += 1; D.blockedLogged = false;
+    D.captured = { reading: D.reading, snap: D.source };
+    D.objResult = null;
+    log(`Pemicu: jarak ${D.reading} cm ≤ ${TRIGGER_CM} cm. ESP32 mengirim sinyal ke kamera.`);
+    log(`Cooldown ${D.coolTotal / 1000} dtk dimulai.`);
+  }
+  function abortPipeline(reason) {
+    if (D.stage !== "idle") log(`Proses deteksi objek dibatalkan: ${reason}.`);
+    D.stage = "idle";
+  }
+  function pipelineTick(now) {
+    if (D.stage === "idle") return;
+    if (D.stage === "signal" && now - D.stageAt >= STAGE_MS.signal) { D.stage = "capture"; D.stageAt = now; log("Kamera mengambil gambar (simulasi)."); }
+    else if (D.stage === "capture" && now - D.stageAt >= STAGE_MS.capture) { D.stage = "process"; D.stageAt = now; log("Web server menjalankan deteksi (simulasi, tanpa model AI)."); }
+    else if (D.stage === "process" && now - D.stageAt >= STAGE_MS.process) {
+      D.stage = "idle"; D.objDone = true;
+      D.objResult = objResultFor(D.captured.snap, D.captured.reading);
+      D.speakObj = D.objResult.speech;
+      log(`Hasil contoh: ${D.objResult.label} (SIMULATION RESULT).`);
+      refreshSpeakButtons();
+      if (E.autoSpeak.checked) speak(D.speakObj);
+    }
+  }
+  function onSensorRead(now) {
+    D.reading = D.distance;
+    if (D.mode !== "normal") { D.consec = 0; return; }
+    if (D.reading <= TRIGGER_CM) D.consec += 1; else { D.consec = 0; D.blockedLogged = false; }
+    if (D.consec >= TRIGGER_READS && D.stage === "idle") {
+      if (now < D.cooldownUntil) {
+        if (!D.blockedLogged) {
+          D.blocked += 1; D.blockedLogged = true;
+          log(`Pemicu ditahan: cooldown tersisa ${Math.ceil((D.cooldownUntil - now) / 1000)} dtk.`);
+        }
+      } else startPipeline(now);
+    }
+  }
+
+  function renderObject(now) {
+    const remain = Math.max(0, D.cooldownUntil - now);
+    const cooling = remain > 0;
+    const trig = D.reading != null && D.reading <= TRIGGER_CM;
+    // langkah-langkah
+    const order = ["signal", "capture", "process"];
+    const si = order.indexOf(D.stage);
+    const st = ["idle", "idle", "idle", "idle", "idle", "idle", "idle"];
+    if (isActiveNormal()) {
+      st[0] = "done";
+      st[1] = trig ? (D.consec >= TRIGGER_READS ? "done" : "active") : "idle";
+      if (D.stage !== "idle") {
+        st[0] = st[1] = "done";
+        st[2] = si === 0 ? "active" : "done";
+        if (si >= 1) st[3] = si === 1 ? "active" : "done";
+        if (si >= 2) st[4] = "active";
+      } else if (D.objDone) { st[1] = st[2] = st[3] = st[4] = st[5] = "done"; }
+      if (cooling && D.triggers > 0) st[6] = "active";
+    }
+    E.steps.forEach((li, i) => { if (li.dataset.state !== st[i]) li.dataset.state = st[i]; });
+    // cooldown
+    if (cooling) {
+      setTxt(E.coolText, `${Math.ceil(remain / 1000)} dtk lagi`);
+      E.coolFill.style.width = `${(remain / D.coolTotal) * 100}%`;
+    } else { setTxt(E.coolText, "Siap"); E.coolFill.style.width = "0%"; }
+    setTxt(E.objMeta, `Pemicu dijalankan: ${D.triggers} · Pemicu tertahan cooldown: ${D.blocked}`);
+    // trigger text
+    let tt;
+    if (!D.power) tt = "Perangkat OFF: sensor tidak membaca. Objek virtual tetap bisa digeser.";
+    else if (D.mode === "saver") tt = `Sensor membaca ${D.reading ?? "—"} cm. Mode Hemat Daya: pemicu deteksi objek dinonaktifkan; jarak hanya mengatur interval buzzer.`;
+    else if (D.reading == null) tt = "Menunggu pembacaan sensor…";
+    else if (trig) tt = `Sensor ${D.reading} cm ≤ ${TRIGGER_CM} cm: kondisi pemicu ${D.consec >= TRIGGER_READS ? "TERPENUHI" : `terpenuhi sementara (${D.consec}/${TRIGGER_READS} pembacaan)`}${cooling && D.stage === "idle" ? "; deteksi ditahan cooldown" : ""}.`;
+    else tt = `Sensor ${D.reading} cm > ${TRIGGER_CM} cm: kondisi pemicu belum terpenuhi.`;
+    setTxt(E.trigger, tt);
+    // gambar & hasil
+    const showImg = D.captured && (D.stage === "capture" || D.stage === "process" || D.objDone);
+    E.detectImg.hidden = !showImg;
+    E.detectEmpty.hidden = !!showImg;
+    if (showImg && E.detectImg.getAttribute("src") !== D.captured.snap.src) E.detectImg.src = D.captured.snap.src;
+    E.stage.classList.toggle("is-processing", D.stage === "process");
+    const r = D.objResult;
+    E.box.hidden = !r;
+    if (r) {
+      const [l, t, w, h] = r.box;
+      E.box.style.cssText = `left:${l}%;top:${t}%;width:${w}%;height:${h}%`;
+      E.box.classList.toggle("label-in", t < 14);
+      E.box.classList.toggle("label-right", l + w > 62);
+      setTxt(E.boxLabel, `${r.label} · DEMO`);
+    }
+    setTxt(E.resLabel, r ? r.label : D.stage !== "idle" ? "Memproses…" : "—");
+    setTxt(E.resDesc, r ? r.desc : D.stage !== "idle" ? "Web server sedang memproses gambar (simulasi)." : "Belum ada hasil deteksi objek.");
+    E.conf.hidden = !r;
+    if (r) { setTxt(E.confVal, `${r.conf}% · contoh`); E.confFill.style.width = `${r.conf}%`; }
+  }
+
+  /* ---------- Deteksi rambu ---------- */
+  const CLOCK_R = 76;
+  function buildClock() {
+    let s = "";
+    for (let h = 1; h <= 12; h++) {
+      const a = (h * 30 * Math.PI) / 180;
+      s += `<text id="clkN${h}" x="${(100 + CLOCK_R * Math.sin(a)).toFixed(1)}" y="${(105 - CLOCK_R * Math.cos(a)).toFixed(1)}">${h}</text>`;
+    }
+    E.clkNums.innerHTML = s;
+    const half = FRAME.fov / 2, rad = (d) => (d * Math.PI) / 180;
+    const p = (deg, r) => `${(100 + r * Math.sin(rad(deg))).toFixed(1)} ${(100 - r * Math.cos(rad(deg))).toFixed(1)}`;
+    E.clkWedge.setAttribute("d", `M100 100L${p(-half, 90)}A90 90 0 0 1 ${p(half, 90)}Z`);
+  }
+  function computeRambu() {
+    const R = D.rb;
+    if (!R.present) return null;
+    const f = (FRAME.w / 2) / Math.tan((FRAME.fov / 2) * Math.PI / 180);
+    const dx = R.cx - FRAME.w / 2;
+    const ang = Math.atan2(dx, f) * 180 / Math.PI;
+    let hour = Math.round(ang / 30);
+    hour = ((hour % 12) + 12) % 12 || 12;
+    const dist = (D.cal.px * D.cal.m) / R.w;
+    return { name: R.name, w: R.w, cx: R.cx, cy: SIGN_CY, dx, ang, hour, dist };
+  }
+  function signShape(type) {
+    if (type === "stop") {
+      const pts = Array.from({ length: 8 }, (_, k) => { const a = (Math.PI / 180) * (22.5 + 45 * k); return `${(45.5 * Math.cos(a)).toFixed(1)},${(45.5 * Math.sin(a)).toFixed(1)}`; }).join(" ");
+      return `<polygon points="${pts}" fill="#B4523A" stroke="#fff" stroke-width="3"/><text y="8" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="22" fill="#fff">STOP</text>`;
+    }
+    if (type === "noentry") return `<circle r="42" fill="#B4523A" stroke="#fff" stroke-width="3"/><rect x="-26" y="-7" width="52" height="14" rx="3" fill="#fff"/>`;
+    return `<rect x="-42" y="-42" width="84" height="84" rx="10" fill="#4F6D8A" stroke="#fff" stroke-width="3"/><polygon points="0,-30 28,22 -28,22" fill="#fff"/><circle cy="-4" r="4.5" fill="#4F6D8A"/><path d="M0 1v12m0 0-5 7m5-7 5 7M-7 5h14" stroke="#4F6D8A" stroke-width="3" stroke-linecap="round" fill="none"/>`;
+  }
+  let lastSignKey = "";
+  function renderRambu(now) {
+    const live = isActiveNormal();
+    const r = computeRambu();
+    const R = D.rb;
+    // kontrol & rumus
+    setTxt(E.rbCxVal, String(R.cx)); setTxt(E.rbWVal, String(R.w));
+    if (r) {
+      const key = `${R.type}|${R.cx}|${R.w}`;
+      if (key !== lastSignKey) {
+        lastSignKey = key;
+        const s = R.w / 84, sy = SIGN_CY, bottom = sy + R.w / 2, pw = Math.max(4, R.w * 0.07);
+        E.rbSign.innerHTML = `<rect x="${(R.cx - pw / 2).toFixed(1)}" y="${bottom.toFixed(1)}" width="${pw.toFixed(1)}" height="${Math.max(0, 330 - bottom).toFixed(1)}" fill="#6B6354"/><g transform="translate(${R.cx} ${sy}) scale(${s.toFixed(3)})">${signShape(R.type)}</g>`;
+      }
+      const half = R.w / 2;
+      E.rbBox.setAttribute("x", R.cx - half); E.rbBox.setAttribute("y", SIGN_CY - half);
+      E.rbBox.setAttribute("width", R.w); E.rbBox.setAttribute("height", R.w);
+      E.rbCenter.setAttribute("cx", R.cx); E.rbCenter.setAttribute("cy", SIGN_CY);
+      E.rbLink.setAttribute("x1", 320); E.rbLink.setAttribute("y1", 200); E.rbLink.setAttribute("x2", R.cx); E.rbLink.setAttribute("y2", SIGN_CY);
+      const lx = Math.min(Math.max(R.cx - half, 4), 480), ly = Math.max(SIGN_CY - half - 8, 18);
+      E.rbBoxLabel.setAttribute("x", lx); E.rbBoxLabel.setAttribute("y", ly);
+      setTxt(E.rbBoxLabel, `${R.name} · ${R.w} px · SIMULASI`);
+      const cl = R.cx > 480 ? R.cx - 92 : R.cx + 12;
+      E.rbCenterLabel.setAttribute("x", cl); E.rbCenterLabel.setAttribute("y", SIGN_CY + 4);
+    } else { lastSignKey = ""; E.rbSign.innerHTML = ""; }
+    E.rbOverlay.style.display = r ? "" : "none";
+    // tabel
+    setTxt(E.cW, r ? `${r.w} px` : "—");
+    setTxt(E.cDist, r ? `(${D.cal.px} × ${D.cal.m}) ÷ ${r.w} = ${fmtM(r.dist)} m` : "—");
+    setTxt(E.cBox, r ? `${r.cx}, ${r.cy} px` : "—");
+    setTxt(E.cDx, r ? `${r.cx} − 320 = ${Math.round(r.dx)} px` : "—");
+    setTxt(E.cAng, r ? `${r.ang.toFixed(1).replace(".", ",")}°` : "—");
+    setTxt(E.cHour, r ? `${r.ang.toFixed(1).replace(".", ",")} ÷ 30 ≈ ${Math.round(r.ang / 30)} → jam ${r.hour}` : "—");
+    // jam
+    for (let h = 1; h <= 12; h++) {
+      const n = document.getElementById(`clkN${h}`);
+      const on = !!r && h === r.hour;
+      if (n && n.classList.contains("on") !== on) n.classList.toggle("on", on);
+    }
+    E.clkHand.style.display = r ? "" : "none";
+    if (r) { const a = (r.hour * 30 * Math.PI) / 180; E.clkHand.setAttribute("x2", (100 + 60 * Math.sin(a)).toFixed(1)); E.clkHand.setAttribute("y2", (100 - 60 * Math.cos(a)).toFixed(1)); }
+    // hasil
+    if (r) {
+      const text = `${r.name} terdeteksi di arah jam ${r.hour}, sekitar ${fmtM(r.dist)} meter.`;
+      setTxt(E.rbLabel, `${r.name} · jam ${r.hour}`);
+      setTxt(E.rbDesc, text);
+      D.speakRb = text;
+    } else {
+      setTxt(E.rbLabel, "Tidak ada rambu");
+      setTxt(E.rbDesc, "Tidak ada rambu terdeteksi pada frame ini (data contoh).");
+      D.speakRb = "Tidak ada rambu terdeteksi.";
+    }
+    refreshSpeakButtons();
+    E.rbLed.dataset.state = live ? "busy" : "idle";
+    setTxt(E.rbScan, live ? `Deteksi berjalan terus-menerus · frame #${R.frame} dipindai ${R.lastFrame ? clock(new Date()) : "—"}` : "Deteksi rambu tidak berjalan.");
+  }
+  function rambuTick(now) {
+    if (!isActiveNormal()) return;
+    const R = D.rb;
+    if (now - R.lastFrame >= 1000) { R.lastFrame = now; R.frame += 1; }
+    if (R.auto && now - R.lastAuto >= 4000) {
+      R.lastAuto = now;
+      R.autoIdx = (R.autoIdx + 1) % (SIGN_PRESETS.length + 1);
+      applyPreset(R.autoIdx < SIGN_PRESETS.length ? R.autoIdx : -1);
+    }
+  }
+  function applyPreset(i) {
+    const R = D.rb;
+    if (i < 0) { R.present = false; }
+    else { const p = SIGN_PRESETS[i]; Object.assign(R, { present: true, name: p.name, type: p.type, cx: p.cx, w: p.w }); }
+    E.rbCx.value = String(R.cx); E.rbW.value = String(R.w);
+  }
+
+  /* ---------- Buzzer & LED ---------- */
+  function buzzInterval() { return D.mode === "normal" ? NORMAL_BUZZ_MS : saverBuzzMs(D.distance); }
+  function ledInterval() { return D.mode === "normal" ? NORMAL_LED_MS : SAVER_LED_MS; }
+  function outputsTick(now) {
+    if (!D.power) { D.buzzOn = false; D.ledOn = false; return; }
+    const bi = buzzInterval(), li = ledInterval();
+    if (now - D.lastBuzz >= bi) { D.lastBuzz = now; D.beeps.push(now); beepSound(); }
+    if (now - D.lastLed >= li) { D.lastLed = now; D.flashes.push(now); }
+    D.buzzOn = now - D.lastBuzz < BUZZ_ON_MS;
+    D.ledOn = now - D.lastLed < LED_ON_MS;
+    const cut = now - TL_WINDOW - 500;
+    while (D.beeps.length && D.beeps[0] < cut) D.beeps.shift();
+    while (D.flashes.length && D.flashes[0] < cut) D.flashes.shift();
+  }
+  function renderOutputs(now) {
+    E.ledBulb.classList.toggle("on", D.ledOn);
+    E.buzzIcon.classList.toggle("on", D.buzzOn);
+    if (!D.power) {
+      setTxt(E.ledText, "Mati (perangkat OFF)"); setTxt(E.buzzText, "Mati (perangkat OFF)");
+      setTxt(E.intervalNote, "Perangkat OFF: buzzer dan LED berhenti.");
+    } else {
+      const bi = buzzInterval(), li = ledInterval();
+      setTxt(E.ledText, `Berkedip tiap ${(li / 1000).toFixed(1).replace(".", ",")} dtk (tetap)`);
+      setTxt(E.buzzText, D.mode === "normal"
+        ? `Berbunyi tiap ${(bi / 1000).toFixed(1).replace(".", ",")} dtk (tetap)`
+        : `Berbunyi tiap ${bi} ms (≈ ${(1000 / bi).toFixed(1).replace(".", ",")} Hz)`);
+      setTxt(E.intervalNote, D.mode === "normal"
+        ? "Mode Biasa: buzzer dan LED berinterval tetap sebagai penanda lokasi pengguna bagi orang di sekitarnya."
+        : `Mode Hemat Daya: interval buzzer = jarak × 5 ms (batas 100–2000 ms). Jarak ${D.distance} cm → ${bi} ms. Makin dekat, makin cepat.`);
+    }
+    // timeline
+    const mk = (arr, dur, y, h) => arr.map((t) => {
+      const x = ((t - (now - TL_WINDOW)) / TL_WINDOW) * 600;
+      return x < -10 ? "" : `<rect x="${x.toFixed(1)}" y="${y}" width="${Math.max(3, (dur / TL_WINDOW) * 600).toFixed(1)}" height="${h}" rx="1.5"/>`;
+    }).join("");
+    const sig = `${D.beeps.length}|${D.flashes.length}|${Math.round(now / 100)}`;
+    if (sig !== renderOutputs.sig) {
+      renderOutputs.sig = sig;
+      E.tlBuzz.innerHTML = mk(D.beeps, BUZZ_ON_MS, 6, 30);
+      E.tlLed.innerHTML = mk(D.flashes, LED_ON_MS, 48, 30);
+    }
+  }
+
+  /* ---------- Sensor (visual) ---------- */
+  const SENSOR_X0 = 90, SENSOR_SPAN = 270, SENSOR_FRONT = 76;
+  const objFront = () => SENSOR_X0 + (D.distance / 400) * SENSOR_SPAN;
+  let phase = 0, lastF = 0, raf = 0;
+  function drawRings(ph, faint) {
+    const fx = objFront(), span = Math.max(fx - SENSOR_FRONT, 10);
+    E.rings.forEach((p, i) => {
+      const q = (ph + i / 3) % 1, x = SENSOR_FRONT + q * span, r = 8 + q * 26;
+      p.setAttribute("d", `M${x.toFixed(1)} ${(75 - r).toFixed(1)}A${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${x.toFixed(1)} ${(75 + r).toFixed(1)}`);
+      p.setAttribute("stroke-opacity", (faint ? 0.15 : (1 - q) * 0.9).toFixed(2));
+    });
+  }
+  function frameLoop(ts) {
+    raf = requestAnimationFrame(frameLoop);
+    const dt = lastF ? Math.min((ts - lastF) / 1000, 0.1) : 0; lastF = ts;
+    phase = (phase + dt / (0.9 + (D.distance / 400) * 1.8)) % 1;
+    drawRings(phase, !D.power);
+  }
+  const reducedMotion = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function syncAnimation() {
+    const run = S.appMode === "sim" && location.hash === "#simulation" && !document.hidden && !reducedMotion();
+    if (run && !raf) { lastF = 0; raf = requestAnimationFrame(frameLoop); }
+    else if (!run && raf) { cancelAnimationFrame(raf); raf = 0; }
+    if (!run) drawRings(0.3, !D.power);
+  }
+  function setDistance(cm) {
+    cm = Math.min(400, Math.max(2, Math.round(Number(cm)) || 2));
+    D.distance = cm;
+    E.range.value = String(cm);
+    if (document.activeElement !== E.num) E.num.value = String(cm);
+    E.range.setAttribute("aria-valuetext", `${cm} sentimeter`);
+    setTxt(E.distVal, String(cm));
+    E.obj.style.transform = `translateX(${objFront().toFixed(1)}px)`;
+    const zone = cm < 50 ? "near" : cm <= 150 ? "mid" : "far";
+    E.zone.dataset.zone = zone;
+    setTxt(E.zone, zone === "near" ? "DEKAT" : zone === "mid" ? "SEDANG" : "JAUH");
+    if (!raf) drawRings(0.3, !D.power);
+  }
+
+  /* ---------- Daya & mode ---------- */
+  function renderDevice() {
+    const on = D.power, saver = D.mode === "saver";
+    E.power.setAttribute("aria-checked", String(on));
+    setTxt(E.powerLabel, on ? "ON" : "OFF");
+    E.modeBtn.disabled = !on;
+    setTxt(E.modeName, saver ? "Mode Hemat Daya" : "Mode Biasa");
+    setTxt(E.modeNext, !on ? "Nyalakan perangkat (switch ON) untuk memakai tombol ini" : `Tekan untuk beralih ke ${saver ? "Mode Biasa" : "Mode Hemat Daya"}`);
+    E.modeBtn.dataset.mode = saver ? "saver" : "normal";
+    setTile(E.tiles.power, on ? "on" : "off", on ? "ON" : "OFF");
+    setTile(E.tiles.mode, !on ? "off" : saver ? "warn" : "on", on ? (saver ? "Mode Hemat Daya" : "Mode Biasa") : "— (perangkat OFF)");
+    setTile(E.tiles.sensor, on ? "on" : "off", on ? `Aktif · ${D.reading ?? "—"} cm` : "Mati");
+    setTile(E.tiles.buzzer, on ? "on" : "off", on ? (D.buzzOn ? "Berbunyi" : "Aktif") : "Mati");
+    setTile(E.tiles.led, on ? "on" : "off", on ? (D.ledOn ? "Menyala" : "Aktif") : "Mati");
+    setTile(E.tiles.obj, on && !saver ? "on" : "off", !on ? "Mati" : saver ? "Nonaktif" : D.stage !== "idle" ? "Berjalan" : "Aktif (menunggu pemicu)");
+    setTile(E.tiles.rambu, on && !saver ? "on" : "off", !on ? "Mati" : saver ? "Nonaktif" : "Aktif (terus-menerus)");
+    setTile(E.tiles.send, on && !saver && D.stage !== "idle" ? "on" : "off", !on ? "Tidak ada (OFF)" : saver ? "Tidak ada (hemat daya)" : D.stage !== "idle" ? "Sedang dikirim" : "Tidak ada");
+    const lockText = !on ? "Perangkat OFF: fungsi ini berhenti" : saver ? "Dinonaktifkan di Mode Hemat Daya" : "";
+    [E.objLock, E.rbLock].forEach((el) => { el.hidden = !lockText; setTxt(el.firstElementChild, lockText); });
+  }
+  function setPower(on) {
+    if (on === D.power) return;
+    D.power = on;
+    stopSpeech(true);
+    if (!on) {
+      // ESP32 mati: seluruh keadaan internal (termasuk cooldown) hilang
+      D.stage = "idle"; D.cooldownUntil = 0; D.consec = 0; D.reading = null; D.blockedLogged = false;
+      D.objResult = null; D.objDone = false; D.captured = null; D.beeps = []; D.flashes = []; D.buzzOn = D.ledOn = false;
+      log("Switch OFF: ESP32 dimatikan (simulasi). Semua fungsi berhenti.");
+    } else {
+      D.mode = "normal"; D.lastBuzz = D.lastLed = nowMs(); D.lastRead = 0;
+      log("Switch ON: ESP32 dinyalakan (simulasi), boot ke Mode Biasa.");
+    }
+    renderAll();
+  }
+  function toggleMode() {
+    if (!D.power) return;
+    const now = nowMs();
+    D.mode = D.mode === "normal" ? "saver" : "normal";
+    D.consec = 0; D.blockedLogged = false;
+    D.lastBuzz = now; D.lastLed = now; D.beeps = []; D.flashes = [];
+    if (D.mode === "saver") {
+      abortPipeline("beralih ke Mode Hemat Daya");
+      log("Push Button: Mode Hemat Daya. Deteksi objek & rambu nonaktif; ultrasonic, buzzer, LED tetap aktif.");
+    } else {
+      D.rb.lastFrame = 0;
+      log("Push Button: Mode Biasa. Semua fungsi aktif.");
+    }
+    renderAll();
+  }
+
+  /* ---------- Render & loop ---------- */
+  function renderAll() {
+    const now = nowMs();
+    renderDevice(); renderObject(now); renderRambu(now); renderOutputs(now);
+  }
+  function tick() {
+    if (S.appMode !== "sim") return;
+    const now = nowMs();
+    if (D.power) {
+      if (now - D.lastRead >= SENSOR_MS) { D.lastRead = now; onSensorRead(now); }
+      pipelineTick(now);
+      rambuTick(now);
+    }
+    outputsTick(now);
+    renderAll();
+  }
 
   /* ---------- Pemilih mode: Standalone Simulation / Hardware ---------- */
+  const S = { appMode: "sim" };
   const BANNER = {
     sim: ["SIMULATION MODE", "Semua angka, gambar, dan hasil di bawah ini adalah data simulasi lokal di browser. Tidak ada permintaan ke backend, WebSocket, ESP32, atau ESP32-CAM."],
     hardware: ["HARDWARE MODE", "Menggunakan backend, WebSocket, ESP32 Main, dan ESP32-CAM yang sebenarnya. Status koneksi di bawah mencerminkan perangkat nyata; tidak ada data simulasi di panel ini."],
@@ -1098,87 +1338,83 @@ document.getElementById("backToTop")?.addEventListener("click", () => {
     E.bannerTitle.textContent = BANNER[mode][0];
     E.bannerText.textContent = BANNER[mode][1];
     if (mode === "hardware") {
-      cancelRun();
-      setProcessing(false);
+      abortPipeline("keluar dari Simulation Mode");
       stopSpeech(true);
       syncAnimation();
       start();
     } else {
       stopHardware();
       syncAnimation();
+      renderAll();
     }
   }
 
   /* ---------- Event ---------- */
-  E.modeBtns.forEach((b) => b.addEventListener("click", () => {
-    if (b.dataset.appMode !== S.appMode) setAppMode(b.dataset.appMode);
-  }));
-  E.pbtns.forEach((b) => b.addEventListener("click", () => runDetection(b.dataset.simMode, true)));
-  E.tabs.forEach((b) => b.addEventListener("click", () => runDetection(b.dataset.simMode, false)));
-  E.range.addEventListener("input", () => updateDistance(Number(E.range.value)));
-  document.querySelectorAll(".sim-presets [data-cm]").forEach((b) => b.addEventListener("click", () => updateDistance(Number(b.dataset.cm))));
-  E.snapBtn.addEventListener("click", () => { setProcessing(false); takeSnapshot(); });
+  E.modeBtns.forEach((b) => b.addEventListener("click", () => { if (b.dataset.appMode !== S.appMode) setAppMode(b.dataset.appMode); }));
+  E.power.addEventListener("click", () => setPower(!D.power));
+  E.modeBtn.addEventListener("click", toggleMode);
+  E.range.addEventListener("input", () => setDistance(E.range.value));
+  E.num.addEventListener("input", () => { if (E.num.value !== "") setDistance(E.num.value); });
+  E.num.addEventListener("change", () => setDistance(E.num.value));
+  document.querySelectorAll(".sim-presets [data-cm]").forEach((b) => b.addEventListener("click", () => setDistance(b.dataset.cm)));
+  E.coolSel.addEventListener("change", () => log(`Durasi cooldown berikutnya: ${E.coolSel.value} dtk (tidak memengaruhi cooldown yang sedang berjalan).`));
+  document.querySelectorAll("[data-rb]").forEach((b) => b.addEventListener("click", () => { D.rb.auto = false; E.rbAuto.checked = false; applyPreset(Number(b.dataset.rb)); }));
+  E.rbCx.addEventListener("input", () => { D.rb.present = true; D.rb.cx = Number(E.rbCx.value); });
+  E.rbW.addEventListener("input", () => { D.rb.present = true; D.rb.w = Number(E.rbW.value); });
+  const readCal = () => {
+    const px = Number(E.calPx.value), m = Number(E.calM.value);
+    if (px >= 10 && px <= 400) D.cal.px = px;
+    if (m >= 0.5 && m <= 10) D.cal.m = m;
+  };
+  E.calPx.addEventListener("input", readCal); E.calM.addEventListener("input", readCal);
+  E.rbAuto.addEventListener("change", () => { D.rb.auto = E.rbAuto.checked; D.rb.lastAuto = nowMs(); });
+  E.buzzSound.addEventListener("change", () => {
+    if (E.buzzSound.checked && !actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { E.buzzSound.checked = false; } }
+    if (actx && actx.state === "suspended") actx.resume();
+  });
   E.uploadBtn.addEventListener("click", () => E.upload.click());
   E.upload.addEventListener("change", () => {
     const file = E.upload.files && E.upload.files[0];
     E.upload.value = "";
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setLed(E.snapLed, "idle");
-      E.snapStatus.textContent = "File bukan gambar. Pilih berkas JPG, PNG, atau WebP.";
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      setLed(E.snapLed, "idle");
-      E.snapStatus.textContent = "Gambar lebih dari 10 MB. Pilih gambar yang lebih kecil.";
-      return;
-    }
-    if (S.uploadUrl) URL.revokeObjectURL(S.uploadUrl);
-    S.uploadUrl = URL.createObjectURL(file);
-    setSource({ kind: "upload", src: S.uploadUrl, name: file.name });
+    if (!file.type.startsWith("image/")) { E.srcNote.textContent = "File bukan gambar. Pilih berkas JPG, PNG, atau WebP."; return; }
+    if (file.size > 10 * 1024 * 1024) { E.srcNote.textContent = "Gambar lebih dari 10 MB. Pilih gambar yang lebih kecil."; return; }
+    if (D.uploadUrl) URL.revokeObjectURL(D.uploadUrl);
+    D.uploadUrl = URL.createObjectURL(file);
+    setSource({ kind: "upload", src: D.uploadUrl, name: file.name });
   });
-  E.previewImg.addEventListener("error", () => {
-    setLed(E.snapLed, "idle");
-    E.snapStatus.textContent = "Browser tidak dapat menampilkan gambar ini. Coba format JPG, PNG, atau WebP.";
-  });
-  E.autoSpeak.addEventListener("change", () => { S.autoSpeak = E.autoSpeak.checked; });
-  E.speakBtn.addEventListener("click", speak);
+  E.speakObj.addEventListener("click", () => speak(D.speakObj));
+  E.speakRb.addEventListener("click", () => speak(D.speakRb));
   E.stopBtn.addEventListener("click", () => stopSpeech(false));
   document.addEventListener("visibilitychange", syncAnimation);
-  window.addEventListener("hashchange", () => {
-    if (location.hash !== "#simulation") stopSpeech(true);
-    syncAnimation();
-  });
-  window.addEventListener("pagehide", () => { cancelRun(); stopSpeech(true); if (S.uploadUrl) URL.revokeObjectURL(S.uploadUrl); });
+  window.addEventListener("hashchange", () => { if (location.hash !== "#simulation") stopSpeech(true); syncAnimation(); });
+  window.addEventListener("pagehide", () => { stopSpeech(true); if (D.uploadUrl) URL.revokeObjectURL(D.uploadUrl); });
 
   /* ---------- Inisialisasi ---------- */
   SCENES.forEach((scene, index) => {
     const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "sim-thumb";
-    btn.setAttribute("aria-pressed", "false");
+    btn.type = "button"; btn.className = "sim-thumb"; btn.setAttribute("aria-pressed", "false");
     btn.setAttribute("aria-label", `Pilih gambar contoh: ${scene.name}`);
-    const img = document.createElement("img");
-    img.src = scene.src; img.alt = ""; img.loading = "lazy";
-    const cap = document.createElement("span");
-    cap.textContent = scene.name;
+    const img = document.createElement("img"); img.src = scene.src; img.alt = ""; img.loading = "lazy";
+    const cap = document.createElement("span"); cap.textContent = scene.name;
     btn.append(img, cap);
     btn.addEventListener("click", () => setSource({ kind: "sample", index, src: scene.src, name: scene.name, scene }));
     E.thumbs.appendChild(btn);
   });
   if (!hasSpeech) {
-    E.speakBtn.disabled = true;
-    E.stopBtn.disabled = true;
-    E.autoSpeak.disabled = true;
+    [E.speakObj, E.speakRb, E.stopBtn, E.autoSpeak].forEach((b) => { b.disabled = true; });
     audioState("idle", "Browser ini tidak mendukung Web Speech API (speechSynthesis). Hasil tetap tampil sebagai teks.");
     E.stopBtn.disabled = true;
   }
+  buildClock();
   setSource({ kind: "sample", index: 0, src: SCENES[0].src, name: SCENES[0].name, scene: SCENES[0] });
-  E.snapStatus.textContent = "Belum ada snapshot. Tekan “Ambil snapshot” atau tombol virtual.";
-  updateDistance(S.distance);
+  setDistance(D.distance);
+  D.lastBuzz = D.lastLed = nowMs();
+  log("Simulasi siap: perangkat ON, Mode Biasa. Semua data berasal dari simulasi di browser.");
+  setInterval(tick, 50);
 
   // Standalone Simulation adalah mode default. ?mode=hardware membuka Hardware Mode langsung.
   const wantHardware = new URLSearchParams(location.search).get("mode") === "hardware";
   setAppMode(wantHardware ? "hardware" : "sim");
-  window.spiderSenseSim = { setMode: setAppMode, runDetection, getState: () => ({ mode: S.appMode, distance: S.distance }) };
+  window.spiderSenseSim = { setMode: setAppMode, getState: () => ({ mode: S.appMode, power: D.power, deviceMode: D.mode, distance: D.distance }) };
 })();
