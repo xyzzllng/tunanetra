@@ -525,144 +525,102 @@
       </div>
     </section>
 
-    <section class="demo-section page-shell" aria-labelledby="demoTitle">
+    <section class="sim-section hw-section page-shell" aria-labelledby="hwTitle">
       <div class="section-heading">
         <div>
-          <div class="section-kicker"><span class="kicker-line"></span> INTERACTIVE PREVIEW</div>
-          <h2 id="demoTitle">Live <span>demonstration.</span></h2>
-          <p class="section-subtitle">Pratinjau simulasi antarmuka. Animasi 3D belum dibuat dan tidak ada feed kamera HP. Kartu berlabel ILLUSTRATION hanya gambaran, bukan data aktual.</p>
+          <div class="section-kicker"><span class="kicker-line"></span> LIVE DEVICE DATA</div>
+          <h2 id="hwTitle">Status <span>perangkat nyata.</span></h2>
+          <p class="section-subtitle">Hanya menampilkan data yang dikirim ESP32 melalui backend. Web hanya memantau dan tidak mengontrol perangkat. Bagian yang bertuliskan “Belum dikirim perangkat” berarti firmware/backend belum mengirim data itu; tidak diisi dengan data simulasi.</p>
         </div>
         <span class="demo-badge"><i></i> HARDWARE MODE</span>
       </div>
 
-      <div class="demo-grid">
-        <article class="demo-card">
-          <div class="demo-card-head"><span class="demo-number">01 / INPUT</span><span class="demo-live">UI PREVIEW</span></div>
-          <h3>Push Button Simulation</h3>
-          <p>Satu push button pada ESP32 Main mengganti mode (Mode Biasa / Mode Hemat Daya). Tombol virtual ini hanya demo antarmuka, tidak mengirim perintah. Simulasi lengkap ada di Standalone Simulation.</p>
-          <div class="demo-visual button-visual">
-            <div class="button-device" aria-hidden="true"><div class="button-board"><span class="board-chip"></span><span class="board-pin pin-a"></span><span class="board-pin pin-b"></span><span class="board-light"></span></div><span class="button-cap"></span></div>
-            <button type="button" class="virtual-button" id="virtualButton" aria-label="Tekan tombol simulasi">PRESS</button>
-            <span class="visual-caption">PHYSICAL BUTTON · MODE SELECT</span>
-          </div>
-        
-          <p class="simulation-message" id="virtualButtonStatus" aria-live="polite">Klik tombol untuk mencoba simulasi visual.</p>
-          <div class="placeholder-3d"><span class="placeholder-icon" aria-hidden="true">◇</span><span>3D Animation Coming Soon</span></div>
-        </article>
-
-        <article class="demo-card">
-          <div class="demo-card-head"><span class="demo-number">02 / DISTANCE</span><span class="demo-live">SENSOR TELEMETRY</span></div>
-          <h3>Ultrasonic Sensor Simulation</h3>
-          <p>HC-SR04 mengukur jarak ke objek di depan alat untuk mendeteksi halangan; peringatan halangan dekat ditangani firmware ESP32. Angka jarak tampil hanya jika backend mengirim data nyata.</p>
-          <div class="demo-visual sensor-visual">
-            <div class="sensor-module" aria-hidden="true"><span></span><span></span><b>HC-SR04</b></div>
-            <div class="sensor-waves" aria-hidden="true"><i></i><i></i><i></i></div>
-            <div class="sensor-object" aria-hidden="true"><span></span></div>
-            <div class="distance-readout"><strong id="sensorDistance">—</strong><span>cm</span><small id="sensorTimestamp">Menunggu data ultrasonik nyata</small></div>
-            <span class="visual-caption">LIVE DISTANCE · ESP32 MAIN</span>
-          </div>
-          <div class="placeholder-3d"><span class="placeholder-icon" aria-hidden="true">◇</span><span>3D Animation Coming Soon</span></div>
-        </article>
-
-        <article class="demo-card">
-          <div class="demo-card-head"><span class="demo-number">03 / CAPTURE</span><span class="demo-live">ILLUSTRATION</span></div>
-          <h3>Camera Capture</h3>
-          <p>ESP32-CAM mengambil satu gambar saat diminta (on-demand), bukan streaming. Halaman ini tidak menampilkan gambar kamera; ilustrasi di bawah hanya gambaran.</p>
-          <div class="demo-visual illustration-visual">
-            <svg viewBox="0 0 300 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
-              <rect x="30" y="50" width="130" height="100" rx="10" fill="#78866B" stroke="#4F5C44" stroke-width="1.5"/>
-              <path d="M42 57h104M42 143h104" stroke="#C9B79C" stroke-width="5" stroke-dasharray="4 6" fill="none"/>
-              <rect x="46" y="72" width="54" height="38" rx="5" fill="#4A443A" stroke="#A8B59A"/>
-              <rect x="108" y="124" width="20" height="14" rx="2" fill="#C9B79C"/>
-              <circle cx="44" cy="136" r="3.5" fill="#C98262"/>
-              <rect x="132" y="77" width="42" height="46" rx="6" fill="#4A443A" stroke="#A8B59A" stroke-width="1.5"/>
-              <circle cx="153" cy="100" r="16" fill="#E5D7C3"/>
-              <circle cx="153" cy="100" r="11" fill="#403B32"/>
-              <circle cx="153" cy="100" r="4.5" fill="#C98262"/>
-              <path d="M174 96L206 66M174 104L206 134" stroke="#8E7F69" stroke-width="1.2" stroke-dasharray="4 4" fill="none"/>
-              <path d="M206 78V66h12M262 66h12v12M274 126v12h-12M218 138h-12v-12" stroke="#C98262" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-              <circle cx="226" cy="85" r="5" fill="#A8B59A"/>
-              <path d="M214 128l17-22 12 14 9-9 16 17z" fill="#A8B59A"/>
-            </svg>
-            <div class="camera-overlay">ILLUSTRATION<br><span>NOT A LIVE CAMERA FEED</span></div>
-            <span class="visual-caption">ESP32-CAM · ON-DEMAND CAPTURE</span>
-          </div>
-          <div class="placeholder-3d"><span class="placeholder-icon" aria-hidden="true">◇</span><span>3D Animation Coming Soon</span></div>
-        </article>
-
-        <article class="demo-card">
-          <div class="demo-card-head"><span class="demo-number">04 / VISION AI</span><span class="demo-live">BACKEND AI</span></div>
-          <h3>AI Object Detection</h3>
-          <p>Gambar diproses melalui backend yang menjalankan model AI untuk mengenali objek. Kotak deteksi (bounding box) di ilustrasi hanya contoh, bukan hasil aktual.</p>
-          <div class="demo-visual illustration-visual">
-            <svg viewBox="0 0 300 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
-              <rect x="20" y="48" width="132" height="104" rx="8" fill="#EFE6D6" stroke="#C9B79C" stroke-width="1.5"/>
-              <circle cx="86" cy="86" r="13" fill="#C9B79C"/>
-              <rect x="64" y="104" width="44" height="38" rx="9" fill="#C9B79C"/>
-              <rect x="50" y="66" width="72" height="82" fill="rgba(201,130,98,.1)" stroke="#C98262" stroke-width="2.2"/>
-              <rect x="50" y="53" width="98" height="13" fill="#A5603F"/>
-              <text x="55" y="63" font-family="Space Grotesk, sans-serif" font-size="8" font-weight="700" fill="#FFFFFF" letter-spacing=".3">OBJECT · EXAMPLE</text>
-              <path d="M160 100h22" stroke="#8E7F69" stroke-width="2" stroke-linecap="round" fill="none"/>
-              <path d="M178 94l8 6-8 6" stroke="#8E7F69" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-              <rect x="192" y="66" width="86" height="68" rx="11" fill="#4A443A" stroke="#A8B59A" stroke-width="1.5"/>
-              <path d="M214 88l25 12M214 112l25-12M214 88v24" stroke="#A8B59A" stroke-width="1.5" fill="none"/>
-              <circle cx="214" cy="88" r="6" fill="#A8B59A"/>
-              <circle cx="214" cy="112" r="6" fill="#A8B59A"/>
-              <circle cx="240" cy="100" r="8" fill="#C98262"/>
-              <path d="M258 100h8" stroke="#A8B59A" stroke-width="1.5" stroke-linecap="round" fill="none"/>
-            </svg>
-            <div class="camera-overlay">EXAMPLE<br><span>NOT AN ACTUAL RESULT</span></div>
-            <span class="visual-caption">BACKEND AI · EXAMPLE BOUNDING BOX</span>
-          </div>
-          <div class="placeholder-3d"><span class="placeholder-icon" aria-hidden="true">◇</span><span>3D Animation Coming Soon</span></div>
-        </article>
-
-        <article class="demo-card">
-          <div class="demo-card-head"><span class="demo-number">05 / AUDIO</span><span class="demo-live">ILLUSTRATION</span></div>
-          <h3>Audio Feedback</h3>
-          <p>Hasil deteksi disampaikan sebagai suara, ke speaker ESP32 atau lewat browser sesuai konfigurasi backend. Gunakan “Dengar hasil” di bawah untuk memutar ulang.</p>
-          <div class="demo-visual illustration-visual">
-            <svg viewBox="0 0 300 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
-              <rect x="16" y="62" width="82" height="58" rx="10" fill="#FBF8F1" stroke="#C9B79C" stroke-width="1.5"/>
-              <rect x="28" y="76" width="58" height="5" rx="2.5" fill="#C9B79C"/>
-              <rect x="28" y="89" width="44" height="5" rx="2.5" fill="#C9B79C"/>
-              <rect x="28" y="102" width="34" height="5" rx="2.5" fill="#C9B79C"/>
-              <path d="M104 91h22" stroke="#8E7F69" stroke-width="2" stroke-linecap="round" fill="none"/>
-              <path d="M122 85l8 6-8 6" stroke="#8E7F69" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-              <rect x="138" y="56" width="46" height="70" rx="9" fill="#4A443A" stroke="#A8B59A" stroke-width="1.5"/>
-              <circle cx="161" cy="76" r="6.5" fill="#78866B" stroke="#C9B79C" stroke-width="1.5"/>
-              <circle cx="161" cy="103" r="17" fill="#403B32" stroke="#C9B79C" stroke-width="3"/>
-              <circle cx="161" cy="103" r="6.5" fill="#78866B"/>
-              <path d="M196 84q11 20 0 40M208 74q17 30 0 60M220 64q23 40 0 80" stroke="#78866B" stroke-width="2.4" stroke-linecap="round" fill="none"/>
-              <circle cx="262" cy="104" r="16" fill="#4A443A" stroke="#A8B59A" stroke-width="1.5"/>
-              <circle cx="262" cy="104" r="5" fill="#C98262"/>
-            </svg>
-            <div class="camera-overlay">ILLUSTRATION<br><span>SPEAKER &amp; BUZZER</span></div>
-            <span class="visual-caption">AUDIO FEEDBACK · ESP32 / BROWSER</span>
-          </div>
-          <div class="placeholder-3d"><span class="placeholder-icon" aria-hidden="true">◇</span><span>3D Animation Coming Soon</span></div>
-        </article>
+      <div class="sim-tiles hw-tiles" aria-label="Status perangkat">
+        <div class="sim-tile" id="hwTPower" data-state="off"><span class="k">SWITCH DAYA</span><strong>—</strong></div>
+        <div class="sim-tile" id="hwTMode" data-state="off"><span class="k">MODE AKTIF (PUSH BUTTON)</span><strong>—</strong></div>
+        <div class="sim-tile" id="hwTSensor" data-state="off"><span class="k">ULTRASONIC</span><strong>—</strong></div>
+        <div class="sim-tile" id="hwTBuzzer" data-state="off"><span class="k">BUZZER</span><strong>—</strong></div>
+        <div class="sim-tile" id="hwTLed" data-state="off"><span class="k">LED</span><strong>—</strong></div>
+        <div class="sim-tile" id="hwTObj" data-state="off"><span class="k">DETEKSI OBJEK / COOLDOWN</span><strong>—</strong></div>
+        <div class="sim-tile" id="hwTRambu" data-state="off"><span class="k">DETEKSI RAMBU</span><strong>—</strong></div>
+        <div class="sim-tile" id="hwTSend" data-state="off"><span class="k">SINYAL KE WEB SERVER / KAMERA</span><strong>—</strong></div>
       </div>
 
-      <div class="demo-control-panel">
-        <div class="demo-control-copy"><span class="component-type">ON-DEMAND · ESP32-CAM</span><h3>Uji mode deteksi</h3><p>Permintaan dikirim ke backend. Backend menggunakan ESP32-CAM yang dikonfigurasi, bukan kamera browser. Ini tombol uji di web, bukan tombol fisik perangkat.</p></div>
-        <div class="quick-actions" role="group" aria-label="Pilih mode deteksi">
-          <button type="button" class="button button-quiet quick-command" data-mode="objek">01 <span>Deteksi Objek</span><b>↗</b></button>
-          <button type="button" class="button button-quiet quick-command" data-mode="ekspresi">02 <span>Deteksi Ekspresi</span><b>↗</b></button>
-          <button type="button" class="button button-quiet quick-command" data-mode="rambu">03 <span>Deteksi Rambu</span><b>↗</b></button>
-        </div>
-        <div class="result-panel">
-          <div class="result-panel-head"><span class="section-kicker"><span class="kicker-line"></span> LAST RESULT</span><button class="text-link replay-button" id="replayBtn" type="button">Dengar hasil <span aria-hidden="true">↗</span></button></div>
-          <p id="quickStatus" role="status" aria-live="polite">Sistem siap. Pilih mode untuk menjalankan deteksi di backend.</p>
-          <p id="resultText" aria-live="polite">Belum ada hasil deteksi.</p>
-          <p id="resultWarnings"></p>
-          <audio id="resultAudio"></audio>
-          <p id="esp32Log" class="event-log" aria-live="polite"></p>
-        </div>
+      <div class="sim-grid hw-grid">
+        <article class="sim-card" aria-labelledby="hwSensorTitle">
+          <div class="demo-card-head"><span class="demo-number">01 / ULTRASONIC</span><span class="demo-live">DATA PERANGKAT</span></div>
+          <h3 id="hwSensorTitle">Jarak ultrasonic (HC-SR04)</h3>
+          <p class="sim-lead">Pembacaan terakhir yang diterima backend dari ESP32. Angka muncul hanya jika perangkat benar-benar mengirim data jarak.</p>
+          <div class="hw-readout">
+            <div class="sim-readout hw-readout-box"><strong id="sensorDistance">—</strong><span>cm</span></div>
+            <span class="sim-zone" id="hwZone" data-zone="mid" hidden>SEDANG</span>
+          </div>
+          <p class="sim-meta" id="sensorTimestamp">Menunggu data ultrasonik nyata</p>
+        </article>
+
+        <article class="sim-card" aria-labelledby="hwOutTitle">
+          <div class="demo-card-head"><span class="demo-number">02 / BUZZER &amp; LED</span><span class="demo-live">DATA PERANGKAT</span></div>
+          <h3 id="hwOutTitle">Status buzzer &amp; LED</h3>
+          <p class="sim-lead">Status terakhir yang dilaporkan perangkat (bukan kedipan real-time).</p>
+          <div class="sim-outs">
+            <div class="sim-out"><span class="sim-bulb" id="hwLedBulb" aria-hidden="true"></span><span class="k">LED</span><strong id="hwLedText">—</strong></div>
+            <div class="sim-out"><span class="sim-buzz" id="hwBuzzIcon" aria-hidden="true"><i></i><i></i><i></i><b>♪</b></span><span class="k">BUZZER</span><strong id="hwBuzzText">—</strong></div>
+          </div>
+        </article>
+
+        <article class="sim-card sim-card-wide" aria-labelledby="hwRbTitle">
+          <div class="demo-card-head"><span class="demo-number">03 / DETEKSI RAMBU</span><span class="demo-live">DATA PERANGKAT</span></div>
+          <h3 id="hwRbTitle">Deteksi rambu: posisi &amp; arah jam</h3>
+          <p class="sim-lead">Tampil jika perangkat/backend mengirim hasil rambu beserta bounding box atau arah jam. Jika hanya teks hasil yang tersedia, teks itu ditampilkan di bawah.</p>
+          <div class="sim-split sim-split-rambu">
+            <div class="sim-col">
+              <div class="sim-stage sim-frame-stage" id="hwFrameStage">
+                <svg id="hwRbSvg" viewBox="0 0 640 400" role="img" aria-label="Frame kamera dengan bounding box rambu dari perangkat" hidden>
+                  <rect id="hwRbBg" width="640" height="400" fill="#F1E4CC"/>
+                  <path id="hwRbAxes" stroke="#403B32" stroke-opacity=".35" stroke-dasharray="6 6"/>
+                  <line id="hwRbLink" stroke="#403B32" stroke-width="2" stroke-dasharray="5 4"/>
+                  <rect id="hwRbBox" fill="rgba(201,130,98,.12)" stroke="#C98262" stroke-width="3"/>
+                  <circle id="hwRbSignC" r="7" fill="#C98262" stroke="#fff" stroke-width="2"/>
+                  <circle id="hwRbCamC" r="7" fill="#78866B" stroke="#fff" stroke-width="2"/>
+                  <text id="hwRbLabel" font-family="Space Grotesk, sans-serif" font-size="15" font-weight="700" fill="#8C4D30" paint-order="stroke" stroke="#F5F0E6" stroke-width="4"></text>
+                </svg>
+                <p class="sim-empty" id="hwRbEmpty">Menunggu data bounding box rambu dari perangkat.</p>
+              </div>
+            </div>
+            <div class="sim-col">
+              <div class="sim-clockwrap">
+                <svg id="hwClkSvg" viewBox="0 0 200 200" role="img" aria-label="Penunjuk arah jam rambu dari perangkat">
+                  <circle cx="100" cy="100" r="92" fill="#FBF8F1" stroke="#C9B79C" stroke-width="2"/>
+                  <g id="hwClkNums" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="600" fill="#5E574A" text-anchor="middle"></g>
+                  <line id="hwClkHand" x1="100" y1="100" x2="100" y2="40" stroke="#C98262" stroke-width="5" stroke-linecap="round" style="display:none"/>
+                  <circle cx="100" cy="100" r="9" fill="#403B32"/><circle cx="100" cy="100" r="3.5" fill="#F5F0E6"/>
+                </svg>
+              </div>
+              <div class="sim-result" aria-live="polite">
+                <div class="sim-result-head"><span class="sim-badge hw-badge">DATA PERANGKAT</span></div>
+                <strong class="sim-result-label" id="hwRbName">—</strong>
+                <p class="sim-result-desc" id="hwRbDesc">Belum ada hasil deteksi rambu dari perangkat.</p>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="sim-card sim-card-wide" aria-labelledby="hwResTitle">
+          <div class="demo-card-head"><span class="demo-number">04 / HASIL DETEKSI</span><span class="demo-live">DATA PERANGKAT</span></div>
+          <h3 id="hwResTitle">Hasil deteksi terakhir dari backend</h3>
+          <div class="result-panel hw-result">
+            <div class="result-panel-head"><span class="section-kicker"><span class="kicker-line"></span> LAST RESULT</span><button class="text-link replay-button" id="replayBtn" type="button">Dengar hasil <span aria-hidden="true">↗</span></button></div>
+            <p id="quickStatus" role="status" aria-live="polite">Menunggu deteksi dari perangkat.</p>
+            <p id="resultText" aria-live="polite">Belum ada hasil deteksi.</p>
+            <p id="resultWarnings"></p>
+            <audio id="resultAudio"></audio>
+            <p id="esp32Log" class="event-log" aria-live="polite"></p>
+          </div>
+        </article>
       </div>
 
       <details class="device-tools">
-        <summary>Pengaturan perangkat &amp; kontrol suara opsional</summary>
+        <summary>Pengaturan perangkat, alat uji &amp; kontrol suara opsional</summary>
         <div class="device-tools-grid">
           <div class="pairing-box">
             <span class="component-type">DEVICE PAIRING</span>
@@ -674,6 +632,15 @@
             <span class="component-type">OPTIONAL VOICE QUERY</span>
             <button id="talkBtn" class="button button-quiet talk-button" type="button" aria-pressed="false">Tekan dan tahan untuk berbicara</button>
             <p id="talkStatus" class="tool-status" aria-live="polite">Mikrofon hanya digunakan setelah Anda memulai fitur suara.</p>
+          </div>
+          <div class="hw-test">
+            <span class="component-type">ALAT UJI BACKEND (OPSIONAL)</span>
+            <p class="tool-status">Memicu satu deteksi di backend secara manual (backend memotret lewat ESP32-CAM). Ini alat uji di web, bukan kontrol perangkat dan bukan tombol fisik.</p>
+            <div class="quick-actions" role="group" aria-label="Uji deteksi backend">
+              <button type="button" class="button button-quiet quick-command" data-mode="objek">01 <span>Uji deteksi objek</span><b>↗</b></button>
+              <button type="button" class="button button-quiet quick-command" data-mode="ekspresi">02 <span>Uji deteksi ekspresi</span><b>↗</b></button>
+              <button type="button" class="button button-quiet quick-command" data-mode="rambu">03 <span>Uji deteksi rambu</span><b>↗</b></button>
+            </div>
           </div>
         </div>
       </details>

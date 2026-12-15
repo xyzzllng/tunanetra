@@ -102,12 +102,190 @@ function updateSystemIndicator() {
   else setText(els.systemDetail, "Menunggu status ESP32-CAM");
 }
 
+
+/* ===== Hardware Mode: tampilan status perangkat NYATA =====
+   Hanya memakai data dari backend. Field opsional yang BELUM dikirim
+   firmware/backend ditampilkan sebagai "Belum dikirim perangkat"; tidak ada
+   data simulasi di sini. Format data usulan: lihat KONTRAK_DATA_HARDWARE.md. */
+const HW_MISSING = "Belum dikirim perangkat";
+const hwEls = {
+  power: document.getElementById("hwTPower"), mode: document.getElementById("hwTMode"),
+  sensor: document.getElementById("hwTSensor"), buzzer: document.getElementById("hwTBuzzer"),
+  led: document.getElementById("hwTLed"), obj: document.getElementById("hwTObj"),
+  rambu: document.getElementById("hwTRambu"), send: document.getElementById("hwTSend"),
+  zone: document.getElementById("hwZone"),
+  ledBulb: document.getElementById("hwLedBulb"), ledText: document.getElementById("hwLedText"),
+  buzzIcon: document.getElementById("hwBuzzIcon"), buzzText: document.getElementById("hwBuzzText"),
+  rbSvg: document.getElementById("hwRbSvg"), rbEmpty: document.getElementById("hwRbEmpty"),
+  rbBox: document.getElementById("hwRbBox"), rbSignC: document.getElementById("hwRbSignC"), rbCamC: document.getElementById("hwRbCamC"),
+  rbLink: document.getElementById("hwRbLink"), rbAxes: document.getElementById("hwRbAxes"), rbBg: document.getElementById("hwRbBg"),
+  rbLabel: document.getElementById("hwRbLabel"), rbName: document.getElementById("hwRbName"), rbDesc: document.getElementById("hwRbDesc"),
+  clkNums: document.getElementById("hwClkNums"), clkHand: document.getElementById("hwClkHand"),
+};
+let hwState = {};          // device_state dari backend (opsional)
+let hwSign = null;         // hasil rambu terstruktur (opsional)
+let hwDistance = null;     // jarak nyata terakhir (cm)
+let hwStartedAt = 0;       // waktu event quick_started terakhir
+const hwLast = { objek: null, ekspresi: null, rambu: null };
+const HW_CAL = { px: 85, m: 2, fov: 66 };   // asumsi kalibrasi bila backend hanya mengirim bounding box
+
+(function buildHwClock() {
+  if (!hwEls.clkNums) return;
+  let s = "";
+  for (let h = 1; h <= 12; h++) {
+    const a = (h * 30 * Math.PI) / 180;
+    s += `<text data-h="${h}" x="${(100 + 76 * Math.sin(a)).toFixed(1)}" y="${(105 - 76 * Math.cos(a)).toFixed(1)}">${h}</text>`;
+  }
+  hwEls.clkNums.innerHTML = s;
+})();
+
+function hwTile(tile, state, text) {
+  if (!tile) return;
+  if (tile.dataset.state !== state) tile.dataset.state = state;
+  const strong = tile.querySelector("strong");
+  if (strong && strong.textContent !== text) strong.textContent = text;
+}
+const hwClock = (ts) => new Date(ts).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const hwNum = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+function hwOn(value) {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "string") { const v = value.toLowerCase(); if (v === "on") return true; if (v === "off") return false; }
+  return null;
+}
+function hwModeName(value) {
+  if (typeof value !== "string") return null;
+  const v = value.toLowerCase();
+  if (v === "normal" || v === "biasa") return "Mode Biasa";
+  if (v === "saver" || v === "power_save" || v === "hemat" || v === "hemat_daya") return "Mode Hemat Daya";
+  return null;
+}
+function hwSignGeometry(sign) {
+  // Arah jam dan jarak: pakai nilai dari perangkat bila ada; jika hanya ada bounding box + ukuran frame, hitung.
+  let hour = hwNum(sign.hour), dist = hwNum(sign.distance_m), computed = false;
+  const bb = Array.isArray(sign.bbox) && sign.bbox.length === 4 ? sign.bbox.map(Number) : null;
+  const fr = Array.isArray(sign.frame) && sign.frame.length === 2 ? sign.frame.map(Number) : null;
+  if (bb && fr && bb.every(Number.isFinite) && fr.every((v) => Number.isFinite(v) && v > 0)) {
+    const cx = bb[0] + bb[2] / 2, dx = cx - fr[0] / 2;
+    const f = (fr[0] / 2) / Math.tan((HW_CAL.fov / 2) * Math.PI / 180);
+    const ang = Math.atan2(dx, f) * 180 / Math.PI;
+    if (hour === null) { let h = Math.round(ang / 30); h = ((h % 12) + 12) % 12 || 12; hour = h; computed = true; }
+    if (dist === null && bb[2] > 0) { dist = (HW_CAL.px * HW_CAL.m) / bb[2]; computed = true; }
+  }
+  return { hour, dist, bb, fr, computed };
+}
+function renderHwSign() {
+  if (!hwEls.rbName) return;
+  const online = connectedDevices.length > 0;
+  const sign = online ? hwSign : null;
+  const last = online ? hwLast.rambu : null;
+  for (const n of hwEls.clkNums.querySelectorAll("text")) n.classList.remove("on");
+  hwEls.clkHand.style.display = "none";
+  hwEls.rbSvg.toggleAttribute("hidden", true); hwEls.rbEmpty.hidden = false;
+  if (sign) {
+    const g = hwSignGeometry(sign);
+    const name = sign.name || "Rambu";
+    const parts = [];
+    if (g.hour !== null) parts.push(`terdeteksi di arah jam ${g.hour}`);
+    if (g.dist !== null) parts.push(`sekitar ${g.dist.toFixed(1).replace(".", ",")} meter`);
+    hwEls.rbName.textContent = g.hour !== null ? `${name} · jam ${g.hour}` : name;
+    hwEls.rbDesc.textContent = parts.length
+      ? `${name} ${parts.join(", ")}.${g.computed ? " (Arah/jarak dihitung web dari bounding box dengan kalibrasi contoh 85 px = 2 m dan sudut pandang 66°.)" : ""}`
+      : `${name} terdeteksi.`;
+    if (g.hour !== null) {
+      const node = hwEls.clkNums.querySelector(`text[data-h="${g.hour}"]`);
+      if (node) node.classList.add("on");
+      const a = (g.hour * 30 * Math.PI) / 180;
+      hwEls.clkHand.setAttribute("x2", (100 + 60 * Math.sin(a)).toFixed(1));
+      hwEls.clkHand.setAttribute("y2", (100 - 60 * Math.cos(a)).toFixed(1));
+      hwEls.clkHand.style.display = "";
+    }
+    if (g.bb && g.fr) {
+      const [W, H] = g.fr, [x, y, w, h] = g.bb;
+      hwEls.rbSvg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      hwEls.rbBg.setAttribute("width", W); hwEls.rbBg.setAttribute("height", H);
+      hwEls.rbAxes.setAttribute("d", `M${W / 2} 0V${H}M0 ${H / 2}H${W}`);
+      hwEls.rbBox.setAttribute("x", x); hwEls.rbBox.setAttribute("y", y);
+      hwEls.rbBox.setAttribute("width", w); hwEls.rbBox.setAttribute("height", h);
+      const r = Math.max(5, W / 90);
+      for (const c of [hwEls.rbSignC, hwEls.rbCamC]) c.setAttribute("r", r);
+      hwEls.rbSignC.setAttribute("cx", x + w / 2); hwEls.rbSignC.setAttribute("cy", y + h / 2);
+      hwEls.rbCamC.setAttribute("cx", W / 2); hwEls.rbCamC.setAttribute("cy", H / 2);
+      hwEls.rbLink.setAttribute("x1", W / 2); hwEls.rbLink.setAttribute("y1", H / 2);
+      hwEls.rbLink.setAttribute("x2", x + w / 2); hwEls.rbLink.setAttribute("y2", y + h / 2);
+      hwEls.rbLabel.setAttribute("x", Math.max(4, x)); hwEls.rbLabel.setAttribute("y", Math.max(18, y - 8));
+      hwEls.rbLabel.setAttribute("font-size", Math.max(12, W / 42));
+      hwEls.rbLabel.textContent = `${name} · ${Math.round(w)} px`;
+      hwEls.rbSvg.toggleAttribute("hidden", false); hwEls.rbEmpty.hidden = true;
+    }
+  } else if (last) {
+    hwEls.rbName.textContent = "Hasil teks dari backend";
+    hwEls.rbDesc.textContent = `${last.result || "(kosong)"} — ${hwClock(last.at)}. Arah jam dan bounding box belum dikirim perangkat.`;
+  } else {
+    hwEls.rbName.textContent = online ? "Belum ada hasil" : "—";
+    hwEls.rbDesc.textContent = online ? "Belum ada hasil deteksi rambu dari perangkat." : "Perangkat tidak terhubung.";
+  }
+}
+function renderHwState() {
+  if (!hwEls.power) return;
+  const online = connectedDevices.length > 0;
+  const ds = online && hwState && typeof hwState === "object" ? hwState : {};
+  const off = "Perangkat tidak terhubung";
+  // switch & mode (field opsional dari perangkat)
+  const pw = hwOn(ds.power);
+  hwTile(hwEls.power, !online ? "off" : pw === null ? "off" : pw ? "on" : "warn", !online ? off : pw === null ? HW_MISSING : pw ? "ON" : "OFF");
+  const mn = hwModeName(ds.mode);
+  hwTile(hwEls.mode, !online ? "off" : mn === null ? "off" : mn === "Mode Biasa" ? "on" : "warn", !online ? off : mn === null ? HW_MISSING : mn);
+  // ultrasonic (data nyata yang sudah ada)
+  const zone = hwDistance === null ? null : hwDistance < 50 ? "near" : hwDistance <= 150 ? "mid" : "far";
+  hwTile(hwEls.sensor, online && hwDistance !== null ? "on" : "off", !online ? off : hwDistance === null ? "Menunggu data jarak" : `${hwDistance.toFixed(1)} cm`);
+  if (hwEls.zone) {
+    hwEls.zone.hidden = !(online && zone);
+    if (zone) { hwEls.zone.dataset.zone = zone; hwEls.zone.textContent = zone === "near" ? "DEKAT" : zone === "mid" ? "SEDANG" : "JAUH"; }
+  }
+  // buzzer & LED
+  const outText = (o, label) => {
+    if (!online) return { state: "off", text: off, active: false };
+    if (!o || typeof o !== "object") return { state: "off", text: HW_MISSING, active: false };
+    const iv = hwNum(o.interval_ms), act = o.active === true;
+    const text = iv !== null ? `Interval ${iv} ms${act ? " · aktif" : ""}` : act ? "Aktif" : "Tidak aktif";
+    return { state: act ? "on" : "off", text, active: act };
+  };
+  const bz = outText(ds.buzzer), ld = outText(ds.led);
+  hwTile(hwEls.buzzer, bz.state, bz.text); hwTile(hwEls.led, ld.state, ld.text);
+  hwEls.buzzText.textContent = bz.text; hwEls.ledText.textContent = ld.text;
+  hwEls.buzzIcon.classList.toggle("on", bz.active); hwEls.ledBulb.classList.toggle("on", ld.active);
+  // deteksi objek / cooldown
+  const cd = ds.object && hwNum(ds.object.cooldown_remaining_s);
+  const lastObj = hwLast.objek;
+  let objText, objState = "off";
+  if (!online) objText = off;
+  else if (cd !== null && cd !== undefined && cd > 0) { objText = `Cooldown ${Math.ceil(cd)} dtk`; objState = "warn"; }
+  else if (lastObj) { objText = `Hasil terakhir ${hwClock(lastObj.at)}`; objState = "on"; }
+  else objText = ds.object ? "Siap (menunggu pemicu)" : "Belum ada deteksi";
+  hwTile(hwEls.obj, objState, objText);
+  // rambu
+  const lastRb = hwLast.rambu;
+  hwTile(hwEls.rambu, online && (hwSign || lastRb) ? "on" : "off",
+    !online ? off : hwSign ? `${hwSign.name || "Rambu"}${hwSignGeometry(hwSign).hour !== null ? ` · jam ${hwSignGeometry(hwSign).hour}` : ""}` : lastRb ? `Hasil terakhir ${hwClock(lastRb.at)}` : "Belum ada deteksi");
+  // sinyal ke web server / kamera (event quick_started nyata)
+  const recent = hwStartedAt && Date.now() - hwStartedAt < 15000;
+  hwTile(hwEls.send, online && recent ? "on" : "off", !online ? off : recent ? `Deteksi dimulai ${hwClock(hwStartedAt)}` : "Tidak ada");
+  renderHwSign();
+}
+function resetHwState() {
+  hwState = {}; hwSign = null; hwDistance = null; hwStartedAt = 0;
+  hwLast.objek = hwLast.ekspresi = hwLast.rambu = null;
+  renderHwState();
+}
+
 function updateDistance(distance) {
   if (!distance || typeof distance.distance_cm !== "number") {
+    hwDistance = null;
     setText(els.sensorDistance, "—");
     setText(els.sensorTimestamp, "Menunggu data ultrasonik nyata");
     return;
   }
+  hwDistance = distance.distance_cm;
   setText(els.sensorDistance, distance.distance_cm.toFixed(1));
   const age = Number(distance.age_ms);
   const source = distance.device_id ? `ESP32 ${distance.device_id}` : "ESP32 Main";
@@ -132,9 +310,12 @@ function updateDeviceStatus() {
 function updateDeviceTelemetry(esp32) {
   connectedDevices = Array.isArray(esp32?.connected_devices) ? esp32.connected_devices : [];
   deviceTelemetryKnown = true;
+  if (esp32 && esp32.device_state && typeof esp32.device_state === "object") hwState = esp32.device_state;
+  if (esp32 && esp32.device_state && esp32.device_state.sign && typeof esp32.device_state.sign === "object") hwSign = esp32.device_state.sign;
   updateDeviceStatus();
   updateDistance(esp32?.distance);
   updateSystemIndicator();
+  renderHwState();
 }
 
 async function refreshSystemStatus() {
@@ -165,6 +346,7 @@ async function refreshSystemStatus() {
     updateDeviceStatus();
     updateDistance(null);
     updateSystemIndicator();
+    renderHwState();
     setText(els.statusUpdated, "Status server tidak tersedia");
     console.warn("Status Spider Sense tidak dapat diperbarui:", error);
   }
@@ -183,6 +365,7 @@ async function refreshDeviceTelemetry() {
     updateDeviceStatus();
     updateDistance(null);
     updateSystemIndicator();
+    renderHwState();
   }
 }
 
@@ -392,18 +575,35 @@ function handleEsp32Event(message) {
   if (!message || !message.type) return;
   const label = message.label || message.mode || "";
   if (message.type === "quick_started") {
-    setText(els.quickStatus, `Tombol ${message.button} → ${label}. Backend mengambil gambar dari ESP32-CAM…`);
-    appendEsp32Log(`Tombol ${message.button} → ${label}`);
+    hwStartedAt = Date.now();
+    setText(els.quickStatus, `Deteksi ${label} dimulai di backend (sumber: ${message.source || "perangkat"}). Backend mengambil gambar dari ESP32-CAM…`);
+    appendEsp32Log(`Deteksi ${label} dimulai (${message.source || "perangkat"})`);
+    renderHwState();
   } else if (message.type === "quick_rejected") {
     const reason = message.reason || "perintah tidak dimulai";
-    setText(els.quickStatus, `Tombol ${message.button} tidak dijalankan: ${reason}`);
-    appendEsp32Log(`Tombol ${message.button} ditolak: ${reason}`);
+    setText(els.quickStatus, `Deteksi ${label} tidak dijalankan: ${reason}`);
+    appendEsp32Log(`Deteksi ${label} ditolak: ${reason}`);
   } else if (message.type === "quick_result") {
     setText(els.resultText, message.result || "Backend tidak mengembalikan hasil.");
     setText(els.quickStatus, message.http_status === 200
       ? `Selesai (${message.processing_ms ?? "—"} ms). Audio diarahkan ke speaker ESP32.`
-      : "Perintah tombol fisik gagal diproses.");
-    if (message.http_status === 200) refreshSystemStatus();
+      : "Deteksi dari perangkat gagal diproses.");
+    if (message.http_status === 200) {
+      if (hwLast[message.mode] !== undefined) hwLast[message.mode] = { result: message.result || "", at: Date.now() };
+      refreshSystemStatus();
+    }
+    renderHwState();
+  } else if (message.type === "device_state") {
+    // Opsional: perangkat/backend dapat mendorong status ke web (lihat KONTRAK_DATA_HARDWARE.md).
+    const state = message.state && typeof message.state === "object" ? message.state : message;
+    hwState = Object.assign({}, hwState, state);
+    if (state.sign && typeof state.sign === "object") hwSign = state.sign;
+    renderHwState();
+  } else if (message.type === "sign_result") {
+    const sign = message.sign && typeof message.sign === "object" ? message.sign : message;
+    hwSign = sign;
+    if (sign.name) hwLast.rambu = { result: `${sign.name}${sign.hour ? `, arah jam ${sign.hour}` : ""}`, at: Date.now() };
+    renderHwState();
   }
 }
 
@@ -674,6 +874,7 @@ function stopHardware() {
   deviceTelemetryKnown = false;
   connectedDevices = [];
   cameraReachable = null;
+  resetHwState();
 }
 
 window.runQuick = runQuick;
